@@ -7,7 +7,7 @@ const {WebSocketServer,WebSocket,qr}=require('./transport.cjs')
 const here=path.resolve(__dirname,'..')
 const token=()=>randomBytes(18).toString('base64url')
 const makePin=()=>String(randomInt(1000000)).padStart(6,'0')
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
+const mime={'.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.png':'image/png'}
 const equal=(a,b)=>!!b&&typeof a==='string'&&/^[A-Za-z0-9_-]{24}$/.test(a)&&timingSafeEqual(Buffer.from(a),Buffer.from(b))
 const ipnum=ip=>ip.split('.').reduce((a,v)=>(a<<8)|Number(v),0)
@@ -59,7 +59,7 @@ function serve(port=4860,padPort=port){
  // Both QR pairing and the installed controller start at the root.
  const pads=new Map([['/','phone/index.html'],['/classic','phone/index.html'],['/simple','phone/pad62.html'],['/pad.js','phone/pad.js'],['/gesture.js','phone/gesture.js'],
    ['/join.css','phone/join.css'],['/join.js','phone/join.js'],['/manifest.webmanifest','phone/manifest.webmanifest'],['/icon.png','phone/icon.png']])
- const hostFiles=new Map([['/','game/duel.html']])
+ const hostFiles=new Map([['/','game/index.html'],['/play','game/world.html'],['/city.jpg','game/city.jpg'],['/duel.png','game/duel.png']])
  let owner=null, phone=null, lan=null, nic=null, addr='',ticket='',resume='',renew=0,grace=0,last=0,holding=false,game
  // The attempt budget spans clients, refreshed codes and monitor reconnects.
  // A lockout never blocks the long random QR key or a valid reconnect.

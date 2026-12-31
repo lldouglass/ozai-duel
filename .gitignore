@@ -9,7 +9,10 @@
 !control/transport.cjs
 !control/serve.cjs
 !game/
-!game/duel.html
+!game/world.html
+!game/index.html
+!game/duel.png
+!game/city.jpg
 !phone/
 !phone/gesture.js
 !phone/pad.js

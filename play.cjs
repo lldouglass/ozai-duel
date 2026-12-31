@@ -21,9 +21,9 @@ game.mac.once('error', error => {
 })
 
 game.mac.once('listening', () => {
-  console.log('\n   OZAI DUEL\n')
+  console.log('\n   LANTERN HARBOR\n')
   console.log('   Open ' + address + ' in Chrome on this computer.')
-  console.log('   Press Enter, choose Connect phone, scan the QR on the same Wi-Fi, then resume.')
+  console.log('   Press Escape, choose Connect phone, scan the QR on the same Wi-Fi, then resume.')
   console.log('   Keep this window open. Press Ctrl+C here to stop the game.\n')
   if (process.argv.includes('--no-open')) return
   const [command, args] = process.platform === 'darwin' ? ['open', [address]] :
