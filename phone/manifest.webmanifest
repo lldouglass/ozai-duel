@@ -1,0 +1,13 @@
+{
+  "id":"/",
+  "name":"Lantern Harbor Pad",
+  "short_name":"Harbor Pad",
+  "description":"Your landscape controller for Lantern Harbor on a nearby computer.",
+  "scope":"/",
+  "start_url":"/",
+  "display":"standalone",
+  "orientation":"landscape-primary",
+  "background_color":"#051320",
+  "theme_color":"#051320",
+  "icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
+}

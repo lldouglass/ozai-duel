@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#051320">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>Harbor Pad</title>
+<style>
+/* v62 pad: a sideways phone, one stick, two buttons. */
+:root{color-scheme:dark;--gold:#ffd66e;--ivory:#fff3d2;--e:#c7ec86;
+ --fire:#ff8a55;--water:#5fd4ff;--air:#d8f6ff;--earth:#b9dd6c}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#04101b;color:var(--ivory);
+ font:700 15px/1.2 "Avenir Next",Avenir,system-ui,sans-serif}
+body{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 70%,#1b3a4c 0,#0a1a28 55%,#04101b)}
+button{appearance:none;border:0;color:inherit;background:none;padding:0;font:inherit}
+[hidden]{display:none!important}
+#pad{position:absolute;inset:0}
+#stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid #ffffff38;
+ background:#ffffff0d;pointer-events:none;opacity:0;transition:opacity .12s}
+#stick.on{opacity:1}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#fff3d2cc;
+ box-shadow:0 4px 14px #0008}
+#stick.run{border-color:var(--gold)}
+#moveTip{position:absolute;left:max(7vw,env(safe-area-inset-left));bottom:16vh;opacity:.34;font-size:13px;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+#bend{position:absolute;right:max(5.5vw,calc(env(safe-area-inset-right) + 10px));bottom:9vh;width:42vh;height:42vh;max-width:190px;max-height:190px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ffffff40,transparent 55%),var(--e);color:#08141c;font-size:21px;letter-spacing:.06em;text-transform:uppercase;
+ box-shadow:0 0 0 4px #0006,0 10px 28px #000a;transition:transform .07s,background-color .15s,box-shadow .2s}
+#bend.down{transform:scale(.94)}
+#bend.gold{background-color:var(--gold);box-shadow:0 0 0 4px #0006,0 0 34px 8px #ffd66eb0}
+#bend.word{background-color:var(--gold)}
+#bend.hold::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:5px solid #fff;animation:ring .25s linear both}
+#bend.big::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 22px #fff}
+@keyframes ring{from{clip-path:inset(100% 0 0 0);opacity:.4}to{clip-path:inset(0);opacity:1}}
+#dodge{position:absolute;right:calc(max(5.5vw,env(safe-area-inset-right) + 10px) + min(46vh,208px));bottom:6vh;width:25vh;height:25vh;max-width:112px;max-height:112px;border-radius:50%;
+ background:#ffffff1c;border:2px solid #ffffff59;font-size:15px;letter-spacing:.08em;text-transform:uppercase;transition:transform .07s}
+#dodge.down{transform:scale(.92);background:#ffffff40}
+#map{position:absolute;top:max(3.5vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:9px 22px;border-radius:99px;
+ background:#ffffff17;border:1px solid #ffffff40;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+#hp{position:absolute;top:max(4.5vh,env(safe-area-inset-top));left:max(6vw,env(safe-area-inset-left));width:26vw;height:7px;border-radius:9px;background:#ffffff22;overflow:hidden}
+#hp i{display:block;height:100%;width:100%;background:#7fe39a;transition:width .2s}
+#element125{position:absolute;top:3.5vh;right:max(6vw,env(safe-area-inset-right));text-transform:uppercase;letter-spacing:.15em;color:var(--e);font-size:13px;pointer-events:none}
+#hint125{position:absolute;bottom:3vh;right:max(5.5vw,env(safe-area-inset-right));width:min(42vh,190px);font-size:clamp(10px,3vh,14px);letter-spacing:.05em;text-align:center;color:var(--ivory);pointer-events:none}
+#swipes125{font-size:clamp(13px,4vh,20px);line-height:1.6;color:var(--ivory)}
+#classic125{padding:12px 20px;min-width:auto;font-size:14px}
+#cue{position:absolute;top:17vh;left:0;right:0;text-align:center;font-size:17px;letter-spacing:.05em;color:var(--gold);pointer-events:none}
+.sheet{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:6vh 8vw;background:#04101bf2;text-align:center}
+.sheet h1{margin:0;font:700 26px/1.1 Georgia,serif}
+.sheet p{margin:0;opacity:.75;max-width:30em;font-weight:500}
+.sheet .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;width:100%}
+.big{min-width:36vw;padding:20px 26px;border-radius:18px;background:var(--gold);color:#08141c;font-size:20px}
+.big.plain{background:#ffffff1c;color:var(--ivory);border:1px solid #ffffff52}
+#answers{flex-direction:column;justify-content:flex-end;padding-bottom:7vh;background:#04101bd9}
+#answers .big{width:100%;min-width:0;text-align:left;font-size:18px}
+#code{font:700 34px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;min-height:38px}
+#keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:min(92vw,560px)}
+#keys button{padding:13px 0;border-radius:12px;background:#ffffff1c;font-size:21px}
+#keys button:active{background:var(--gold);color:#04101b}
+#join[aria-busy=true] #keys{opacity:.35;pointer-events:none}
+#turn{display:none}
+@media (orientation:portrait){
+ #join[hidden] + #turn{display:flex;z-index:9}
+ #keys{grid-template-columns:repeat(3,1fr);width:min(84vw,340px)}
+ #keys button:nth-child(10){grid-column:2}
+}
+@media (max-height:390px){
+ #join{gap:6px;padding:2vh 5vw}
+ #join h1{font-size:20px}
+ #join p{font-size:14px}
+ #code{font-size:26px;min-height:28px}
+ #keys button{padding:9px 0}
+}
+</style>
+</head>
+<body>
+<div id="pad">
+ <div id="hp"><i></i></div>
+ <div id="cue"></div>
+ <span id="element125" hidden></span><span id="hint125" hidden></span>
+ <div id="moveTip">Move</div>
+ <div id="stick"><div id="knob"></div></div>
+ <button id="map">Map</button>
+ <button id="dodge">Dodge</button>
+ <button id="bend">Bend</button>
+</div>
+<div class="sheet" id="mapSheet" hidden>
+ <h1 id="sheetTitle">Map</h1><p id="sheetMessage">The globe is on the big screen.</p>
+ <div id="swipes125" hidden>Swipe Bend &nbsp; ← Water &nbsp; ↑ Air &nbsp; → Fire &nbsp; ↓ Earth<br>Tap to strike. Hold fire or water to rise.</div>
+ <button id="classic125" class="big plain" hidden>Use Move, Look and Attack</button>
+ <div class="row" id="mapActions"><button class="big" id="appa">Call Appa</button><button class="big plain" id="mapClose">Close map</button></div>
+</div>
+<div class="sheet" id="answers" hidden></div>
+<div class="sheet" id="join">
+ <h1>Harbor Pad</h1><p id="joinText" role="status">Type the six numbers shown on the big screen.</p>
+ <div id="code"></div><div id="keys"></div>
+</div>
+<div class="sheet" id="turn"><h1>Connected</h1><p>Turn your phone sideways to play. If this screen stays up, turn off Portrait Orientation Lock.</p></div>
+<script>
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id)
+ const pad=$('pad'),stick=$('stick'),knob=$('knob'),bend=$('bend'),dodge=$('dodge'),join=$('join'),joinText=$('joinText'),code=$('code')
+ const COLOUR=['','--fire','--water','--air','--earth']
+ // Swipe on BEND: up air, right fire, down earth, left water.
+ const SWIPE={up:3,right:1,down:4,left:2}
+ const neutral=()=>({type:'input',x:0,y:0,turn:0,looking:false,lookY:0,vertical:0,jump:false,boost:false,dodge:false,element:0})
+ let ws=null,live=false,info=null,pin='',key='',retry=0,tries=0,until=0,stroke=1
+ let c=neutral(),sent='',sentAt=0,elementTimer,noticeTimer,notice=''
+ try{key=sessionStorage.getItem('pad62')||''}catch{}
+ const hash=location.hash.slice(1)
+ if(/^[a-zA-Z0-9_-]{24}$/.test(hash)){key=hash;history.replaceState(null,'',location.pathname)}
+ const buzz=ms=>{try{navigator.vibrate?.(ms)}catch{}}
+ const send=p=>{if(!live||ws?.readyState!==1)return false;ws.send(JSON.stringify(p));return true}
+ const playing=()=>live&&info?.state==='play'&&!info.map&&!info.paused
+ const fighting=()=>playing()&&info.trial==='jump'&&!riding()
+ const riding=()=>!!info?.flight
+ function pulse(force){
+   // The game stops listening to a pad it has not heard from for half a
+   // second, so a still pad keeps saying so five times a second.
+   const now=performance.now(),text=JSON.stringify(c),held=c.x||c.y||c.turn||c.looking||c.jump||c.dodge||c.boost||c.element
+   if(!force&&text===sent&&now-sentAt<(held?90:200))return
+   if(send(c)){sent=text;sentAt=now}
+ }
+ setInterval(()=>pulse(false),45)
+ function clear(){
+   clearTimeout(elementTimer);clearTimeout(noticeTimer);notice=''
+   clearTimeout(press?.timer);clearTimeout(press?.lift);move=look=press=null;dodging=null;c=neutral()
+   stick.classList.remove('on','run');bend.classList.remove('down','hold','big');dodge.classList.remove('down');pulse(true)
+ }
+
+ // The stick appears wherever the left thumb lands.
+ let move=null,look=null
+ pad.addEventListener('pointerdown',e=>{
+   if(e.target!==pad||!playing())return
+   pad.setPointerCapture(e.pointerId)
+   if(e.clientX<innerWidth*.46&&!move){
+     move={id:e.pointerId,x:e.clientX,y:e.clientY}
+     stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px';stick.classList.add('on');knob.style.transform=''
+   }else if(!look&&e.clientX>=innerWidth*.46&&!info.practice125)look={id:e.pointerId,x:e.clientX,y:e.clientY}
+ })
+ pad.addEventListener('pointermove',e=>{
+   if(move?.id===e.pointerId){
+     const R=58;let dx=(e.clientX-move.x)/R,dy=(e.clientY-move.y)/R;const d=Math.hypot(dx,dy)
+     if(d>1){dx/=d;dy/=d}
+     knob.style.transform=`translate(${dx*R*.6}px,${dy*R*.6}px)`
+     const dead=d<.16
+     c.x=dead?0:+dx.toFixed(2);c.y=dead?0:+dy.toFixed(2);c.boost=d>.86
+     stick.classList.toggle('run',c.boost)
+   }else if(look?.id===e.pointerId){
+     // Slide on the empty right side to look around.
+     const dx=e.clientX-look.x,dy=e.clientY-look.y
+     c.turn=Math.max(-1,Math.min(1,+(dx/70).toFixed(2)));c.lookY=Math.max(-1,Math.min(1,+(dy/90).toFixed(2)));c.looking=true
+   }
+ })
+ const lift=e=>{
+   if(move?.id===e.pointerId){move=null;c.x=c.y=0;c.boost=false;stick.classList.remove('on','run');pulse(true)}
+   if(look?.id===e.pointerId){look=null;c.turn=c.lookY=0;c.looking=false;pulse(true)}
+ }
+ pad.addEventListener('pointerup',lift);pad.addEventListener('pointercancel',lift);pad.addEventListener('lostpointercapture',lift)
+
+ // BEND: tap is a quick hit, hold is the big move (it goes on release),
+ // a swipe picks the element and never hits.
+ let press=null
+ bend.addEventListener('pointerdown',e=>{
+   if(!playing()||press)return
+   bend.setPointerCapture(e.pointerId)
+   press={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now(),swiped:false}
+   bend.classList.add('down')
+   if(fighting()&&info.liftCast){
+     press.lift=setTimeout(()=>{
+       if(!press||press.swiped||!fighting()||!info.liftCast)return
+       press.rising=true
+       c.aimKind=1;c.aimX=0;c.aimY=-1;c.jump=true
+       pulse(true);buzz(16);draw()
+     },580)
+   }
+   if(fighting()){bend.classList.add('hold');press.timer=setTimeout(()=>{if(press&&!press.swiped){bend.classList.remove('hold');bend.classList.add('big');buzz(8)}},250)}
+ })
+ bend.addEventListener('pointermove',e=>{
+   if(press?.id!==e.pointerId||press.swiped||press.rising||riding())return
+   const dx=e.clientX-press.x,dy=e.clientY-press.y
+   if(Math.hypot(dx,dy)<34)return
+   press.swiped=true;clearTimeout(press.timer);clearTimeout(press.lift);bend.classList.remove('hold','big')
+   const want=SWIPE[Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')]
+   paint(want);buzz(12)
+   clearTimeout(elementTimer)
+   c.element=want;pulse(true);draw()
+   elementTimer=setTimeout(()=>{c.element=0;pulse(true);draw()},140)
+ })
+ const release=(e,cancelled)=>{
+   if(press?.id!==e.pointerId)return
+   const p=press;press=null;clearTimeout(p.timer);clearTimeout(p.lift);bend.classList.remove('down','hold','big')
+   if(p.rising){
+     c.jump=false;delete c.aimKind;delete c.aimX;delete c.aimY
+     pulse(true);draw();return
+   }
+   if(cancelled||p.swiped||!playing())return
+   const held=performance.now()-p.at>=250,element=c.element||info.element||1
+   const path=!fighting()||!held?'T':info.superCharge>=100?'DU':'U'
+   if(send({type:'cast',path,element,stroke:stroke++}))buzz(path==='T'?8:22)
+ }
+ bend.addEventListener('pointerup',e=>release(e,false));bend.addEventListener('pointercancel',e=>release(e,true));bend.addEventListener('lostpointercapture',e=>release(e,true))
+
+ // DODGE in a fight, JUMP outside one, LAND on Appa.
+ let dodging=null
+ dodge.addEventListener('pointerdown',e=>{
+   if(!playing()||dodging!==null)return
+   dodge.setPointerCapture(e.pointerId);dodging=e.pointerId;dodge.classList.add('down');buzz(8)
+   if(fighting())c.dodge=true;else c.jump=true
+   pulse(true)
+ })
+ const dodgeUp=e=>{if(dodging!==e.pointerId)return;dodging=null;dodge.classList.remove('down');c.dodge=false;if(!press?.rising)c.jump=false;pulse(true)}
+ dodge.addEventListener('pointerup',dodgeUp);dodge.addEventListener('pointercancel',dodgeUp);dodge.addEventListener('lostpointercapture',dodgeUp)
+
+ // Switch only from Pause. The reconnect key stays in this tab.
+ $('classic125').onclick=()=>{
+   if(!live||!info?.paused||!info.practice125)return
+   try{
+     sessionStorage.setItem('rejoin',key)
+     sessionStorage.removeItem('pad62')
+   }catch{$('sheetMessage').textContent='Open /classic on this same phone address to pair separately.';return}
+   clear();send({type:'release'});const socket=ws;ws=null;live=false
+   const fallback=setTimeout(()=>location.replace('/'),900)
+   socket.onclose=()=>{clearTimeout(fallback);location.replace('/')}
+   socket.close(1000)
+ }
+ const menu=act=>{if(live&&ws?.readyState===1){ws.send(JSON.stringify({type:'menu',act}));buzz(8)}}
+ $('map').onclick=()=>menu('map');$('mapClose').onclick=()=>menu('map');$('appa').onclick=()=>menu('appa')
+
+ function paint(e){document.documentElement.style.setProperty('--e','var('+(COLOUR[e]||'--earth')+')')}
+ let answersFor=''
+ function draw(){
+   const p=info,on=playing()
+   const paused=!!p?.paused
+   $('mapSheet').hidden=!(live&&(paused||(p?.state==='play'&&p.map&&!p.panel)))
+   $('sheetTitle').textContent=paused?'Paused':'Map'
+   $('sheetMessage').textContent=paused?'Resume on your computer':'The globe is on the big screen.'
+   $('mapActions').hidden=paused
+   $('swipes125').hidden=$('classic125').hidden=!(paused&&p?.practice125)
+   $('map').hidden=!!p?.practice125
+   $('hint125').hidden=$('element125').hidden=!p?.practice125
+   pad.hidden=paused
+   const list=on&&Array.isArray(p.choices)?p.choices.filter(Boolean):[]
+   const box=$('answers'),sig=list.join('|')+p?.seq
+   box.hidden=!list.length
+   if(list.length&&sig!==answersFor){
+     answersFor=sig;box.textContent=''
+     p.choices.forEach((text,n)=>{
+       if(!text)return
+       const b=document.createElement('button');b.className='big';b.textContent=text
+       b.onclick=()=>{send({type:'choice',n,seq:p.seq});buzz(8)};box.append(b)
+     })
+   }
+   if(!p)return
+   if(!c.element)paint(p.element)
+   const fight=fighting(),ride=riding()
+   // Outside a fight BEND is one gold word for what it will do here.
+   const word=ride?(p.cruise?'Steer':'Cruise'):(p.context||'').split(/\s|·/)[0]
+   const el=c.element||p.element
+   $('element125').textContent=['','Fire','Water','Air','Earth'][el]
+   const hint=el===1||el===2?'Hold to rise':'Hold for power'
+   $('hint125').textContent=p.queued125?'Queued':notice||(!p.ready&&!p.lifting125?'Recovering':p.lifting125?'Release to cast':hint)
+   bend.textContent=press?.rising?(!p.practice125||p.lifting125?'Release':'Hold'):fight?(p.superCharge>=100?'Super':'Bend'):word||'Bend'
+   bend.classList.toggle('gold',fight&&p.superCharge>=100)
+   bend.classList.toggle('word',!fight&&!!word)
+   dodge.textContent=ride?'Land':fight?'Dodge':'Jump'
+   $('hp').firstElementChild.style.width=Math.max(0,Math.min(100,p.hp??100))+'%'
+   $('cue').textContent=fight&&p.duelCue?p.duelCue:''
+   $('moveTip').hidden=!!move
+ }
+
+ // Pairing: the code from the big screen, or the link in its QR.
+ const keys=$('keys')
+ for(const d of '1234567890'){const b=document.createElement('button');b.textContent=d;b.onclick=()=>type(d);keys.append(b)}
+ {const b=document.createElement('button');b.textContent='⌫';b.onclick=()=>type('');keys.append(b)}
+ function type(d){
+   if(live||ws||until)return
+   pin=d===''?pin.slice(0,-1):(pin+d).slice(0,6)
+   code.textContent='●'.repeat(pin.length).padEnd(6,'·')
+   if(pin.length===6)connect()
+ }
+ const offline='Can’t reach the game. Check that both devices are on the same Wi-Fi, then scan the current QR from Pause.'
+ function ask(text){
+   clearTimeout(retry);until=tries=0;pin=key=''
+   try{sessionStorage.removeItem('pad62')}catch{}
+   join.hidden=false;join.removeAttribute('aria-busy');joinText.textContent=text;code.textContent='······'
+ }
+ function connect(){
+   if(ws||document.hidden)return
+   clearTimeout(retry)
+   if(until&&(Date.now()>=until||tries>=8))return ask(offline)
+   if(pin.length!==6&&!key)return ask('Type the six numbers shown on the big screen.')
+   if(until)tries++
+   join.setAttribute('aria-busy','true')
+   joinText.textContent=until?'Reconnecting…':'Connecting…'
+   const usingPin=pin.length===6
+   let s
+   try{s=ws=new WebSocket('ws://'+location.host+'/link')}catch{return ask(offline)}
+   const stop=setTimeout(()=>s.close(),until?Math.min(3400,until-Date.now()):3400)
+   s.onopen=()=>{
+     if(ws!==s)return
+     s.send(JSON.stringify(usingPin?{type:'pair',pin}:{type:'pair',key}))
+     pin='';code.textContent='······'
+   }
+   s.onmessage=({data})=>{
+     if(ws!==s)return
+     const p=JSON.parse(data)
+     if(p.type==='paired'){
+       clearTimeout(stop);live=true;until=tries=0;pin='';key=p.key
+       try{sessionStorage.setItem('pad62',key)}catch{}
+       join.hidden=true;c=neutral();pulse(true)
+     }else if(p.type==='refused'&&live){
+       notice='Recovering';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice='';draw()},260);draw()
+     }else if(p.type==='game'&&live){
+       const was=playing();info=p
+       if(was&&!playing())clear()
+       else if(!was&&playing())pulse(true)
+       if(p.feedback&&p.feedback!=='Queued'){
+         notice=p.feedback;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice='';draw()},560)
+       }
+       draw()
+     }
+   }
+   s.onclose=({code:why,reason})=>{
+     clearTimeout(stop);if(ws!==s)return
+     ws=null;const had=live;live=false;info=null;clear();draw()
+     // Only retry a previously paired session after transport loss, within
+     // the computer's 16-second grace period. Never auto-submit a PIN again.
+     if(had)until=Date.now()+14000
+     if(key&&[1006,1012,1013].includes(why)&&tries<8&&Date.now()+600<until){
+       join.hidden=false;joinText.textContent='Connection lost. Reconnecting…'
+       retry=setTimeout(connect,600);return
+     }
+     if(why===1000||reason==='Ended')return ask('Disconnected. Open Connect phone from Pause to start again.')
+     if(why===4002)return ask('Another phone is already connected. Disconnect it on the computer first.')
+     if(why===4005)return ask('Wait 30 seconds, then enter the latest code from the game.')
+     if(why===4001)return ask(usingPin&&!had?'Incorrect or expired code. Enter the current six digits.':'That link expired. Scan the current QR or enter the new code.')
+     if(why===4004)return ask('Controller disconnected. Scan the current QR to pair again.')
+     ask(offline)
+   }
+ }
+ addEventListener('pagehide',()=>{clear();send({type:'release'});ws?.close()})
+ addEventListener('pageshow',e=>{if(e.persisted&&key)connect()})
+ addEventListener('orientationchange',()=>{if(live)clear()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();send({type:'release'})}else if(key||pin.length===6)connect()})
+ addEventListener('contextmenu',e=>e.preventDefault())
+ code.textContent='······'
+ connect()
+})()
+</script>
+</body>
+</html>

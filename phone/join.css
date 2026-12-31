@@ -1,0 +1,30 @@
+#notice.joining{background:linear-gradient(120deg,#041327f2,#0b263ad9);backdrop-filter:blur(7px);gap:0}
+#notice.joining>:not(#pairPad){display:none}
+#pairPad{width:94%;max-width:62rem;height:93%;max-height:34rem;display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:5%;text-align:left;padding:2%}
+#pairPad .intro{display:grid;gap:clamp(.45rem,3.1vmin,1.35rem)}
+#pairPad .brand{display:flex;align-items:center;gap:.95em;font-size:clamp(10px,2.8vmin,15px);text-transform:uppercase;letter-spacing:.19em;color:var(--gold)}
+#pairPad .brand img{border-radius:24%;width:clamp(34px,11vmin,60px);height:auto}
+#pairPad h1{font:normal clamp(30px,9.4vmin,64px)/1 var(--serif);letter-spacing:-.04em;color:var(--ivory);margin:0}
+#pairPad p{font:500 clamp(13px,4.2vmin,21px)/1.33 var(--sans);text-wrap:pretty;color:#ecf6ff;margin:0}
+#pairPad p.orient{font-size:clamp(11px,3.4vmin,17px);color:#b2ced9}
+#dots{display:flex;gap:clamp(7px,2.5vmin,22px);padding:.58em 0}
+#dots i{width:clamp(12px,4.1vmin,22px);aspect-ratio:1;border:1px solid #ffdc8aa8;border-radius:50%;background:#021223a6}
+#dots i:nth-child(3){margin-right:1.18em}
+#dots .on{background:var(--gold);box-shadow:0 0 18px #ffdc8a77}
+#keypad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);height:100%;gap:clamp(5px,2.25vmin,13px)}
+#keypad button{font:550 clamp(21px,6.7vmin,36px)/1 var(--sans);color:var(--ivory);border-radius:.64em;box-shadow:0 3px 6px #010a1422;border:1px solid #a4daec59;background:linear-gradient(#395568ba,#162e40b0)}
+#keypad button:nth-child(10),#keypad button:last-child{background:none;color:var(--gold);border-color:transparent;box-shadow:none}
+#keypad button:nth-child(10){font-size:clamp(14px,4vmin,20px)}
+#keypad button:active{background:var(--gold);color:#031825;transform:scale(.97)}
+@media(orientation:portrait){
+ #pairPad{width:min(90%,33rem);height:min(93%,60rem);grid-template-columns:1fr;grid-template-rows:auto 1fr;text-align:center;gap:4%;padding:1% 2%;max-height:92%}
+ #pairPad .brand,#dots{justify-content:center}
+ #pairPad .intro{gap:min(3vmin,1.5vh)}
+ #pairPad p{font-size:clamp(14px,2.1vh,21px)}
+ #pairPad p.orient{font-size:clamp(12px,1.86vh,17px)}
+}
+@media(max-height:320px){#pairPad .brand{display:none}}
+
+#safariURL{display:block;margin:.3em 0 0 -.4em;padding:.45em .4em;font:600 1em/1.2 var(--sans);color:var(--gold);text-decoration:underline;text-underline-offset:.2em;user-select:text;-webkit-user-select:text}
+@media(orientation:portrait){#safariURL{margin-inline:auto}}
+@media(max-height:365px) and (orientation:landscape){#pairPad .brand{display:none}}

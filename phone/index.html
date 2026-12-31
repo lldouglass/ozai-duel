@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#051320">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Harbor Pad">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>Lantern Harbor • Controller</title>
+<style>
+:root{
+  color-scheme:dark; --gold:#ffdc8a; --ivory:#fff3d2; --ink:#061429;
+  --fire:#ff9b64; --water:#65dcff; --air:#a3ffdf; --earth:#c7ec86;
+  --sans:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif; --serif:Georgia,"Iowan Old Style","Times New Roman",serif
+}
+[data-active="1"]{--e:var(--fire)} [data-active="2"]{--e:var(--water)}
+[data-active="3"]{--e:var(--air)} [data-active="4"]{--e:var(--earth)}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+body,html{width:100%;height:100%;margin:0;overscroll-behavior:none;overflow:hidden;background:#03111e;color:var(--ivory);font:600 14px/1.2 var(--sans)}
+body{position:fixed;inset:0;background:radial-gradient(ellipse at 44% 64%,#386271 0,#1b364a 28%,transparent 67%),linear-gradient(#071321,#0f2333 61%,#06121e)}
+button{appearance:none;border:0;color:inherit;background:none;padding:0;font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid white;outline-offset:3px}
+button>*{pointer-events:none}
+[hidden]{display:none!important}
+#scene,#atmosphere,#safe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#stage{position:absolute;inset:0}
+#atmosphere{background:linear-gradient(180deg,#070e1e80,transparent 42%,#06132822 69%,#06111f99 105%),radial-gradient(ellipse at 47% 28%,transparent 47%,#010c18a8),radial-gradient(ellipse at 49% 0%,color-mix(in srgb,var(--e) 11%,transparent),transparent 48%)}
+#safe{
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --wide:clamp(0px,calc((var(--sl) + var(--sr)) * .15),2.4vmax);
+  inset:var(--st) var(--sr) var(--sb) var(--sl);
+  width:auto;height:auto;pointer-events:auto;container-type:size;
+}
+#deck{position:absolute;inset:0;--u:min(1cqw,2.08cqh);--letter:clamp(9px,calc(var(--u) * 1.66),19px)}
+.engrave{font:700 var(--letter)/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 5px #0008}
+#vitals{position:absolute;left:2.3%;top:3.6%;width:20%;height:23%;display:flex;flex-direction:column;justify-content:center;gap:1.5cqh}
+#signal{font-size:calc(var(--letter) * .92);letter-spacing:.2em;color:#b2ffda;display:flex;align-items:center;gap:.64em}
+#signal[data-reply57]{font-size:calc(var(--letter) * .87);letter-spacing:.055em;white-space:nowrap;color:#a5f5fc}
+#signal[data-reply57]::before{background:#b9fbff;box-shadow:0 0 .72em #75c7ff}
+#elements .medal[data-reply57]:not([aria-pressed="true"]) .coin{outline:2px solid var(--c);outline-offset:.8cqh;box-shadow:0 0 2cqh var(--c)}
+#signal::before{content:"";width:.72em;height:.72em;border-radius:50%;background:#8efacf;box-shadow:0 0 .78em #69ffd7}
+#region{font:normal min(3.08cqw,7.25cqh,calc(41cqw / var(--letters,14)))/1 var(--serif);letter-spacing:-.023em;text-shadow:0 2px 10px #081018;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meters{display:grid;gap:1.1cqh;margin-top:.4cqh;transform:skewX(-18deg)}
+#meters>span{position:relative;height:max(3px,1.1cqh);background:#091620;box-shadow:0 0 0 1px #d0e0bb55,0 0 0 2px #001324}
+#meters i{display:block;height:100%;transform-origin:left;transition:transform .16s ease-out}
+#hp{background:linear-gradient(90deg,#489f78,#98ffc3)}
+#focus{background:linear-gradient(90deg,#db8847,#ffda83)}
+#elements,#aerial{position:absolute;display:flex;top:1.6%;height:27%;justify-content:space-evenly}
+#elements{left:24%;width:46%;isolation:isolate}
+#elements:before{content:"";position:absolute;z-index:-1;top:42%;height:1px;background:linear-gradient(90deg,transparent,#9d8963 20%,#9d8963 80%,transparent);left:-2%;width:104%}
+#aerial{right:1.35%;width:25%}
+.medal{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.68cqh;height:100%;width:24%;color:var(--c,var(--ivory))}
+[data-element="1"]{--c:var(--fire)}[data-element="2"]{--c:var(--water)}[data-element="3"]{--c:var(--air)}[data-element="4"]{--c:var(--earth)}
+.coin{
+  width:min(9.35cqw,19.6cqh);aspect-ratio:1;position:relative;display:grid;place-items:center;
+  border-radius:50%;background:radial-gradient(ellipse at 46% 0%,#2d4755,#0c2131 58%,#091521);
+  color:var(--c);box-shadow:0 5px 10px #030a14b3,inset 0 0 0 1px currentColor,inset 0 0 0 4px #101e2a;
+  transition:transform .12s,background .16s,box-shadow .22s
+}
+.coin:before{content:"";position:absolute;inset:6%;border:1px solid currentColor;border-radius:50%;opacity:.42}
+.coin svg{display:block;width:59%;height:59%;fill:currentColor;filter:drop-shadow(0 0 5px currentColor)}
+.medal[aria-pressed="true"] .coin{
+  color:#0d2230;transform:scale(1.05);
+  background:radial-gradient(ellipse at 42% 15%,#fffced -25%,var(--c) 75%,#627b72 150%);
+  box-shadow:0 0 calc(var(--u)*3) color-mix(in srgb,var(--c) 56%,transparent),inset 0 0 0 1px var(--ivory),inset 0 0 0 4px #081b28
+}
+.medal[aria-pressed="true"] .coin svg{filter:none}
+.medal[aria-pressed="true"] .coin:before{inset:9%;opacity:.28}
+.medal[aria-pressed="true"] strong{color:#fff8e9;text-shadow:0 0 10px currentColor}
+.medal[aria-pressed="true"] strong:before,.medal[aria-pressed="true"] strong:after{content:"";width:.35em;height:.35em;display:inline-block;position:relative;bottom:.17em;transform:rotate(45deg);margin:0 .5em;background:var(--c)}
+.medal.down .coin,.medal[aria-pressed="true"].down .coin{transform:scale(.91);filter:brightness(1.22)}
+#aerial .medal{width:48%;--c:var(--gold)}
+#aerial .coin{width:min(8cqw,16.4cqh);background:linear-gradient(160deg,#3a3c39,#162330 68%);box-shadow:0 4px 8px #081726,inset 0 0 0 1.5px #e5c68aab}
+#aerial .coin svg{width:56%;height:56%;filter:none}
+#aerial strong{font-size:min(1.48cqw,calc(var(--letter)*.93));white-space:nowrap}
+#aerial .medal.down .coin,.utility.down{background:var(--gold);color:#102033;box-shadow:0 0 22px #ffd07599}
+body[data-cruise] #jump .coin{color:var(--air);box-shadow:0 0 0 1.5px currentColor,0 0 18px #93ffdd3b}
+body[data-cruise] #jump svg{transform:rotate(180deg)}
+body[data-cruise] #jump strong{color:var(--air)}
+#dial{position:absolute;left:16.3%;top:63.4%;width:min(29.4cqw,57cqh);aspect-ratio:1;transform:translate(-50%,-50%)}
+#stick{
+  cursor:grab;position:absolute;inset:0;border-radius:50%;border:1px solid #ffe6a488;
+  background:radial-gradient(circle at center,#264653 14%,#0a1929d9 62%,#0e1c2a 75%);
+  box-shadow:0 10px 20px #03101ab0,0 0 0 4px #122235aa,0 0 0 5px #ffe6a42b,inset 0 0 0 3px #061420,inset 0 0 16px #0009
+}
+#compass{color:#efcc82}#compass,#needle{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--gold);pointer-events:none}
+#needle{opacity:0;transform:rotate(var(--direction,0deg));transition:opacity .14s;filter:drop-shadow(0 0 4px var(--gold))}
+#stick.down #needle{opacity:1}
+#stick.fast{cursor:grabbing;box-shadow:0 5px 18px #0008,0 0 0 3px #fce5a3,0 0 18px #ffe6a08c,inset 0 0 20px #fddb8266}
+#thumb{
+  position:absolute;width:42%;height:42%;left:29%;top:29%;display:grid;place-items:center;
+  background:radial-gradient(circle at 42% 25%,#325266,#102636 67%,#081823);border-radius:50%;
+  box-shadow:0 5px 10px #020e19,inset 0 -4px #0006,inset 0 1.8px #fbe6af,0 0 0 1.5px #e4c189;
+  color:var(--gold);pointer-events:none;transition:transform .18s ease-out;will-change:transform
+}
+#thumb svg{width:69%;height:69%;fill:none;stroke:currentColor;stroke-width:1.5}
+#stick.down #thumb{transition:none;color:#10263c;background:linear-gradient(145deg,#fff2bb,#efac53);box-shadow:0 4px 8px #0009,inset 0 0 0 2px #fff7ce,0 0 19px #fddd7777}
+#caption{position:absolute;top:105%;left:0;right:0;text-align:center;font-size:calc(var(--letter)*.97);color:var(--gold);letter-spacing:.25em;pointer-events:none}
+#turn{
+  position:absolute;left:31.7%;width:calc(29% - var(--wide));top:30%;bottom:28%;cursor:ew-resize;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.7cqh;
+  -webkit-mask-image:linear-gradient(90deg,transparent,black 16%,black 84%,transparent);
+}
+#turn .engrave{color:#fff5d8;display:flex;align-items:center;gap:1em;text-shadow:0 1px 4px #060f1a,0 0 8px #040d1c}
+#turn svg{width:1.5em;height:1em;stroke:var(--gold);fill:none;stroke-width:1.6;filter:drop-shadow(0 1px 3px #041830)}
+#turn .guide{position:relative;height:1px;width:80%;background:linear-gradient(90deg,transparent,#fbe2a9,transparent)}
+#turn .guide:after{content:"";width:calc(var(--u)*.85);aspect-ratio:1;position:absolute;top:50%;left:var(--offset,50%);transform:translate(-50%,-50%) rotate(45deg);background:var(--ivory);box-shadow:0 0 9px #ffbb48}
+#turn.down .engrave{color:white}#turn.down .guide:after{width:calc(var(--u)*1.55);background:var(--gold)}
+#utilities{position:absolute;left:32%;width:calc(28.3% - var(--wide));bottom:5%;height:20%;display:flex;justify-content:center;align-items:center;gap:.86cqw}
+.utility{
+  min-height:max(44px,16cqh);width:44%;position:relative;color:var(--gold);
+  border:1px solid #f6d187ab;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqh;
+  font-size:calc(var(--letter) * .96);background:linear-gradient(165deg,#39403ecc,#0c1e2de0 70%);box-shadow:0 4px 8px #020d1c65
+}
+.utility svg{width:calc(var(--u)*4.2);height:calc(var(--u)*3.3);fill:currentColor}
+.utility.down{transform:scale(.96);text-shadow:none}
+#tilt[aria-pressed=true]{color:var(--air);border-color:var(--air);box-shadow:0 0 12px #a3ffdf44}
+#utilities .display{width:min(8cqw,16cqh);color:#f1e6cf;background:linear-gradient(#162d3dce,#081724c9);border-color:#ffeab06e}
+#utilities .display:active{color:#061429;background:var(--gold)}
+#utilities .display svg{width:calc(var(--u) * 3.34);height:calc(var(--u) * 3.34);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#utilities .utility{min-width:0}
+#utilities span{font-size:clamp(8px,1.42cqw,var(--letter));letter-spacing:.055em}
+#flip,#expand .contract,#expand[aria-pressed=true] .open{display:none}
+#expand[aria-pressed=true] .contract{display:block}
+#altitude{position:absolute;top:31.5%;bottom:28%;right:calc(39.85% + var(--wide));width:11.8%;display:none;grid-template-rows:1fr 1fr;gap:1.6cqh}
+#altitude .utility{width:100%;gap:1.2cqh}
+#altitude strong{font-weight:inherit}
+#altitude svg{fill:none;width:38%;height:4.5cqh;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dive svg{transform:rotate(180deg)}
+#dive:disabled{opacity:.44;cursor:default}
+body[data-fly] #turn{width:calc(16% - var(--wide));-webkit-mask-image:none}
+body[data-fly] #turn .engrave{gap:.33em;letter-spacing:.08em;font-size:calc(var(--letter)*.96);background:#081c2ca8;padding:.46em;border-radius:1em}
+body[data-fly] #turn svg{width:1.13em}
+body[data-fly] #altitude{display:grid}
+body[data-fly] #signal{font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.12em}
+@container (max-aspect-ratio: 7/4){
+  body[data-fly] #turn svg{display:none}
+  #altitude strong{font-size:clamp(9px,1.65cqw,18px);letter-spacing:.06em}
+}
+#bend{
+  position:absolute;right:1.5%;bottom:4%;height:64%;width:calc(37% + var(--wide));overflow:hidden;touch-action:none;
+  border:1.4px solid #f8d899b0;border-radius:calc(3.5 * var(--u));
+  background:#081927 radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--e) 15%,transparent),transparent 85%);
+  box-shadow:0 6px 14px #01101ac9,0 0 0 2px #06101d80,inset 0 0 0 4px #091924,inset 0 0 0 5px #ffde9533;
+}
+#bend:active{border-color:var(--e)}
+/* The action dock is a sibling. The gesture canvas owns its pointer
+   captures, including strokes that finish beyond the edge of the canvas. */
+#town{
+  position:absolute;right:1.5%;bottom:4%;width:calc(37% + var(--wide));height:64%;
+  display:flex;flex-direction:column;gap:1.3cqh;justify-content:center
+}
+#deck[data-town=prompt]{--dock:max(44px,14cqh)}
+[data-town=prompt] #bend{top:32%;bottom:auto;height:calc(62% - var(--dock))}
+[data-town=prompt] #town{height:var(--dock)}
+#replies{display:flex;flex-direction:column;gap:1.35cqh;max-height:100%;flex:1}
+#replies button{
+  display:flex;align-items:center;justify-content:flex-start;gap:1.15cqw;
+  padding:0 1.4cqw;min-height:0;flex:1;max-height:max(44px,16cqh);
+  border-radius:calc(1.75 * var(--u));border:1px solid #ffd885a3;
+  font:600 clamp(12px,min(2.05cqw,4.65cqh),28px)/1.12 var(--sans);text-align:left;
+  color:var(--ivory);background:linear-gradient(165deg,#334a51,#0c1e2d 70%);box-shadow:inset 0 0 0 3px #0915236b,0 4px 9px #0210208c
+}
+#replies button:first-child{
+  color:#152331;border-color:#fff0bd;background:linear-gradient(165deg,#ffefbb,#f6c86b);
+  box-shadow:inset 0 0 0 2px #fff1bf95,0 4px 16px #040b16a6
+}
+#replies button:active{transform:scale(.97);filter:brightness(1.18)}
+#replies button::before{
+  content:attr(data-mark);flex:none;display:grid;place-items:center;border:1px solid currentColor;
+  width:calc(var(--u)*3.6);aspect-ratio:1;border-radius:50%;font:700 1em/1 var(--serif)
+}
+#replies:empty{display:none}
+#deck:is([data-town=room],[data-town=craft]) #replies{flex:0 0 max(44px,14cqh)}
+#deck:is([data-town=room],[data-town=craft],[data-town=chat]) :is(#bend,#aerial,#altitude,#boost,#tilt),
+#deck:is([data-town=craft],[data-town=chat]) :is(#dial,#turn){display:none}
+#deck:is([data-town=craft],[data-town=chat]) #utilities{left:1%;justify-content:flex-start}
+#deck:is([data-town=room],[data-town=chat]) #elements{pointer-events:none;opacity:.48}
+#deck[data-town=room] #turn{width:calc(29% - var(--wide))}
+#townMode{position:absolute;top:8%;right:1.5%;width:25%;height:15%;display:grid;place-items:center;text-align:center;color:var(--gold);line-height:1.3}
+#deck:not(:is([data-town=room],[data-town=craft],[data-town=chat])) #townMode{display:none}
+#townGuide{position:absolute;left:5%;top:32%;width:48%;height:39%;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqh}
+#townGuide svg{height:19cqh;width:auto;color:var(--gold);filter:drop-shadow(0 0 9px #ffcb6266)}
+#townGuide strong{font:normal min(4.1cqw,8.5cqh)/1 var(--serif);text-shadow:0 2px 6px #031221}
+#townGuide span,#roomTip{font-size:clamp(12px,min(2cqw,4.2cqh),23px);text-align:center;color:#e2edf3;text-wrap:balance;text-shadow:0 1px 4px #001120}
+#roomTip{padding:2cqh 3cqw;color:var(--ivory);line-height:1.4}
+#deck[data-town=room] #town{border-radius:calc(3.5 * var(--u));border:1px solid #ffde957d;background:#081927cc;padding:2cqh 1.2cqw}
+#deck[data-town=craft] #town{justify-content:flex-end}
+#deck[data-town=craft] #replies button{background:#0d2639;color:var(--ivory);border:1px solid #ffde957d;box-shadow:0 4px 9px #0210208c}
+#craftTap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.7cqh;border-radius:calc(2.3 * var(--u));background:linear-gradient(140deg,#fff7df,var(--craft));border:2px solid #fff6dd;color:#0c2430;box-shadow:0 6px 10px #0210207a,inset 0 0 0 3px #14314148;font:normal min(4.4cqw,10cqh)/1 var(--serif)}
+#craftTap:not(:disabled):active{transform:scale(.96)}
+#craftTap:disabled{background:#102438e8;border-color:#ffde957d;color:var(--ivory)}
+#craftTap svg{height:min(8cqw,14cqh);width:auto;fill:currentColor}
+#deck[data-town=craft] #elements .medal:not([data-next]){opacity:.57}
+#deck[data-town=craft] #elements .medal:not([data-next]) .coin{color:var(--c);transform:none;background:#0a1b2b;box-shadow:0 0 0 1px currentColor}
+#deck[data-town=craft] #elements .medal:not([data-next]) strong{color:var(--c);text-shadow:none}
+#deck[data-town=craft] #elements:before{display:none}
+#deck[data-town=craft] #elements [data-next] .coin{background:var(--c);color:var(--ink);box-shadow:0 0 0 2px var(--ivory),0 0 calc(var(--u)*2) var(--c),inset 0 0 0 4px #081b2855}
+#deck[data-town=craft] #elements [data-next] .coin svg{filter:none}
+#deck[data-town=craft] #elements .medal:not([data-next]) strong:before,#deck[data-town=craft] #elements .medal:not([data-next]) strong:after{display:none}
+#deck[data-town=chat] #replies{justify-content:center}
+#deck[data-town=chat] #replies button:only-child{max-height:20cqh}
+#nextTown{
+  position:absolute;display:flex;align-items:center;justify-content:center;top:32%;
+  left:34%;width:calc(24% - var(--wide));height:max(44px,14cqh);gap:.9cqw;
+  background:linear-gradient(165deg,#334a51,#0c1e2d 70%);color:var(--ivory);
+  border-radius:calc(1.75 * var(--u));border:1px solid #ffd885a3;box-shadow:0 4px 9px #0210208c;
+  font:600 clamp(11px,min(1.95cqw,4.45cqh),26px)/1.05 var(--sans)
+}
+#nextTown::after{content:'→';font:1.3em/1 var(--serif);color:var(--gold)}
+#nextTown:active{transform:scale(.97);background:var(--gold);color:var(--ink)}
+[data-tour] #turn{top:calc(32% + max(44px,14cqh))}
+body[data-fly] #nextTown{left:31.7%;width:calc(16% - var(--wide))}
+body[data-fly] #nextTown::after{display:none}
+#hint{z-index:5;position:absolute;left:50%;bottom:4%;transform:translateX(-50%);max-width:94%;
+  padding:.75em 1.1em;background:#071321f5;color:var(--ivory);border:1px solid #e5cf9288;border-radius:1em;
+  box-shadow:0 4px 18px #061322;text-align:center;pointer-events:none;font-size:clamp(12px,1.86cqw,19px)}
+#notice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.8vmin;background:#0512218a;z-index:4}
+#notice svg{width:21vmin;height:21vmin;color:var(--gold);stroke:currentColor;fill:none;stroke-width:1.3}
+#notice small{font:700 clamp(11px,3vmin,18px)/1 var(--sans);letter-spacing:.25em;text-transform:uppercase;color:var(--gold)}
+#notice strong{font:normal clamp(26px,9vmin,62px)/1 var(--serif);letter-spacing:-.025em}
+#message{max-width:min(83vw,32em);color:#e6e8e5;font:500 clamp(13px,4vmin,22px)/1.42 var(--sans);margin:0;text-wrap:balance}
+body[data-mode="connected"] #notice{display:none}
+body:not([data-mode="connected"]) #deck{display:none}
+body[data-paused] #deck{opacity:.52;pointer-events:none}
+#paused{position:absolute;inset:0;background:#01101a55;display:grid;place-content:center;justify-items:center;gap:16px;z-index:3}
+#paused span{padding:.85em 1.4em;background:#081b2cf7;border:1px solid #e8c484aa;color:var(--ivory);font:normal clamp(19px,3.2cqw,35px)/1.25 var(--serif);border-radius:1em;text-align:center}
+#simple125{min-height:46px;padding:.8em 1.6em;border-radius:999px;background:var(--gold);color:var(--ink);font-size:clamp(15px,2cqw,21px);box-shadow:0 3px 12px #01101a99}
+#simple125:active{transform:scale(.97)}
+body:not([data-paused]) #paused,body:not([data-mode="connected"]) #paused{display:none}
+@media(orientation:portrait){
+  /* Keep the phone's own portrait lock on. Pair upright, play sideways.
+     The cutout and home indicator then sit at the ends of the deck. */
+  body:not([data-mode="connected"]) #scene{width:223vh;left:calc(50% - 99vh)}
+  [data-mode="connected"] #stage{
+    inset:0 auto auto 0;width:100vh;height:100vw;width:100dvh;height:100dvw;
+    transform-origin:0 0;transform:rotate(90deg) translateY(-100%)
+  }
+  [data-mode="connected"] #safe{
+    --sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);
+    --st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)
+  }
+  [data-mode="connected"][data-side="right"] #stage{transform:rotate(-90deg) translateX(-100%)}
+  [data-mode="connected"][data-side="right"] #safe{
+    --sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-top,0px);
+    --st:env(safe-area-inset-left,0px);--sb:env(safe-area-inset-right,0px)
+  }
+  #flip{display:flex}
+  #notice{gap:4vmin}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Movement and aiming occupy the outside edges. Look stays within a
+   thumb's reach of Attack. No control moves when a shot is drawn. */
+#arsenal,#layoutMode[hidden],body[data-pad=sticks] #bend,
+#deck:is([data-town=room],[data-town=craft],[data-town=chat]) #arsenal{display:none}
+body[data-pad=sticks] #arsenal{display:block}
+body[data-pad=swipes] #aerial:has(#layoutMode:not([hidden])){width:29%;right:.8%}
+body[data-pad=swipes] #aerial:has(#layoutMode:not([hidden])) .medal{width:33%}
+body[data-pad=swipes] #aerial:has(#layoutMode:not([hidden])) strong{
+  letter-spacing:.075em;width:100%;line-height:1.1;height:1.1em;white-space:normal;text-wrap:balance
+}
+
+#support{display:contents}
+body[data-pad=sticks]:not([data-flight]) :is(#altitude,#tilt){display:none}
+body[data-pad=sticks] #support{
+  position:absolute;left:50%;bottom:4.3%;transform:translateX(-50%);width:36.1%;
+  display:flex;align-items:center;justify-content:center;gap:.72cqw;pointer-events:none
+}
+body[data-pad=sticks] #support #utilities,
+body[data-pad=sticks][data-fly][data-flight] #support #altitude{display:contents}
+body[data-pad=sticks] #support .utility{
+  height:max(44px,14.6cqh);min-height:0;width:auto;flex:1;min-width:44px;
+  max-width:min(11.2cqw,23cqh);gap:.83cqh;pointer-events:auto;border-radius:2.6cqh
+}
+body[data-pad=sticks] #support .utility:not(.down,[aria-pressed=true]){background:#0a1f30c9;border-color:#e8d6a654}
+body[data-pad=sticks] #support .display{max-width:min(7cqw,16cqh)}
+body[data-pad=sticks] #support :is(strong,span){font-size:clamp(8px,1.42cqw,var(--letter));letter-spacing:.05em}
+body[data-pad=sticks] #support svg{max-width:74%;max-height:5.2cqh}
+body[data-pad=sticks] #support #altitude .utility{max-width:24%}
+body[data-pad=sticks] #support #dive{order:5}
+@container (max-width:820px){
+  body[data-pad=sticks][data-fly][data-flight] #support #boost{display:none}
+}
+@container (max-width:680px){
+  body[data-pad=sticks][data-fly][data-flight] #support:has(#flip:not([hidden])):has(#expand:not([hidden])) #tilt:not([aria-pressed=true]){display:none}
+}
+
+#aerial #layoutMode .coin{color:#dfefff;background:#10263b80;box-shadow:inset 0 0 0 1px #c2d2df77}
+#aerial #layoutMode .coin:before{display:none}
+#aerial #layoutMode .coin svg{width:51%;height:51%}
+#aerial #layoutMode strong{color:#dfefff}
+#aerial #layoutMode:active{filter:brightness(1.5)}
+body[data-pad=sticks] #aerial{display:contents}
+body[data-pad=sticks] #jump strong{width:100%;white-space:normal;text-wrap:balance;letter-spacing:.075em;line-height:1.1;height:1.1em}
+body[data-pad=sticks] #aerial .medal{
+  position:absolute;right:1.35%;top:1.6%;width:12.5%;height:27%
+}
+body[data-pad=sticks] #aerial #layoutMode{right:14%}
+body[data-pad=sticks] #dial{--gold:#8fddff;left:15%;top:63%;width:var(--well)}
+body[data-pad=sticks] #compass{color:var(--gold)}
+body[data-pad=sticks] #stick{
+  border-color:#7ddcffb8;
+  background:radial-gradient(circle,#137aab 1%,#115281d9 36%,#072540eb 68%);
+  box-shadow:0 6px 18px #0413259c,0 0 0 .7cqh #071c31,0 0 0 .9cqh #94ddff55
+}
+body[data-pad=sticks] #thumb{
+  color:white;background:radial-gradient(ellipse at 43% 10%,#75e5ff,#148bd9 60%,#0d4a89);
+  box-shadow:0 4px 10px #020e19,inset 0 -1cqh #0c387888,inset 0 2px #cbf6ff,0 0 0 .4cqh #87ebff
+}
+body[data-pad=sticks] #stick.down #thumb{filter:brightness(1.28)}
+body[data-pad=sticks] #stick.fast{box-shadow:0 0 0 .65cqh #8fe4ff,0 0 4cqh #59c8ff91}
+/* The small centre strip is retained only for the optional swipe layout. */
+.lookParts{display:none}
+body[data-pad=sticks] #deck #turn{
+  --look:min(18.5cqw,37.5cqh);
+  left:max(60%,calc(84.6% - (var(--well) + var(--look)) * .5 - 2cqw));
+  top:53%;bottom:auto;width:var(--look);aspect-ratio:1;
+  transform:translate(-50%,-50%);border:1px solid #ffcf72e3;border-radius:50%;cursor:grab;
+  background:radial-gradient(circle,#bc7934,#734120ed 36%,#361b19eb 68%);
+  box-shadow:0 6px 18px #0413259c,0 0 0 .7cqh #25191c,0 0 0 .9cqh #ffcd745c;
+  -webkit-mask-image:none
+}
+body[data-pad=sticks] #turn :is(.panLabel,.guide){display:none}
+body[data-pad=sticks] #turn .lookParts{display:block;pointer-events:none}
+body[data-pad=sticks] #turn .lookParts>svg{display:block;position:absolute;inset:0;width:100%;height:100%;stroke-width:1;filter:none}
+body[data-pad=sticks] #turn .lookParts .marks{color:#ffdb87}
+#rim{opacity:0;transform:rotate(var(--direction,0deg))}
+body[data-pad=sticks] #turn #orbit{
+  display:grid;place-items:center;position:absolute;width:42%;aspect-ratio:1;left:29%;top:29%;
+  color:#53210b;border-radius:50%;transition:transform .15s ease-out;will-change:transform;
+  background:radial-gradient(ellipse at 43% 10%,#fff3bc,#ffc158 54%,#df7719);
+  box-shadow:0 4px 10px #221008,inset 0 -1cqh #ae50127a,inset 0 2px #fffadd,0 0 0 .4cqh #ffdc89
+}
+body[data-pad=sticks] #turn #orbit svg{width:68%;height:68%;display:block;stroke-width:2.4;stroke:currentColor;filter:none;stroke-linejoin:round;stroke-linecap:round}
+body[data-pad=sticks] #turn.down #orbit{transition:none;filter:brightness(1.15)}
+body[data-pad=sticks] #turn.down #rim{opacity:1;filter:drop-shadow(0 0 4px var(--gold))}
+body[data-pad=sticks] #deck #turn .lookLabel{
+  display:block;position:absolute;top:105%;width:100%;left:0;text-align:center;color:var(--gold);
+  font-size:calc(var(--letter)*.97);letter-spacing:.25em;padding:0;background:none
+}
+#deck{--well:min(27cqw,54cqh);--side:clamp(44px,min(9.1cqw,20cqh),9.5cqw);--level:53%}
+.caster,body[data-pad=sticks] #aerial #dodge{
+  position:absolute;left:44.7%;right:auto;top:var(--level);width:var(--side);height:var(--side);
+  transform:translate(-50%,-50%);border-radius:50%;cursor:grab;
+  box-shadow:0 5px 12px #021322b0,0 0 0 .46cqh #051523,0 0 0 .65cqh #eecc7e9c
+}
+#attack{
+  --accent:#ff927b;
+  left:84.6%;top:63%;width:var(--well);height:var(--well);color:var(--accent);
+  background:radial-gradient(circle,#511422 24%,#862339 47%,#4c1829 65%,#250d1e);
+  box-shadow:0 7px 18px #041325aa,0 0 0 .7cqh #280d1c,0 0 0 .9cqh #ff877988,inset 0 0 0 1px var(--accent)
+}
+#attack .grip{inset:31%;will-change:transform}
+#attack .bearing{color:#ffedbc}
+#attack[data-draw=aim] .bearing{color:var(--e)}
+#attack[data-draw=aim] .sight{opacity:.42}
+#attack[data-draw=aim] .sight use,#attack[data-draw=aim] #aimArc{visibility:hidden}
+#attack[data-draw=aim] .grip svg{transform:rotate(calc(var(--angle) - 45deg))}
+#attack[data-draw=aim] .grip{box-shadow:0 .8cqh 2.5cqh #150a1acc,inset 0 0 .8cqh #ffcd95,0 0 0 .6cqh var(--e)}
+#attack[data-draw=tap] .bearing{opacity:.85;transform:none}
+#attack[data-draw=tap] .bearing .axis{display:none}
+#attack[data-draw=cancel] .sight{opacity:.4}
+#attack[data-draw=cancel] .grip{transition:none}
+#attack[data-draw=cancel] .grip svg{display:none}
+#attack[data-draw=cancel] .grip:after{content:"×";font:700 calc(var(--letter)*3)/1 var(--sans)}
+#attack[data-perfect] .grip{background:radial-gradient(ellipse at 42% 9%,#fffcd8,#ffd455 52%,#ff9835 96%);color:#57240b;box-shadow:0 0 0 .5cqh #fff6c4,0 0 4cqh #ffd862}
+#attack[data-perfect] .grip svg{filter:none}
+.sight,.bearing{position:absolute;width:100%;height:100%;left:0;top:0}
+.sight{fill:none;stroke:currentColor}
+.bearing{z-index:1;transform:rotate(var(--angle));opacity:0;fill:currentColor;overflow:visible;color:#fff0c2;filter:drop-shadow(0 0 .9cqh currentColor)}
+.grip{
+  position:absolute;inset:14%;border-radius:50%;background:radial-gradient(ellipse at 42% 9%,#ff9a6d,#f44036 52%,#ac132a 96%);
+  box-shadow:0 .8cqh 2.5cqh #150a1acc,inset 0 -1.35cqh #9d102a88,inset 0 .7cqh .45cqh #ffcd95,0 0 0 .55cqh var(--accent);
+  display:grid;place-items:center;color:var(--ivory);transition:transform .15s ease-out
+}
+.grip svg{width:73%;height:73%;fill:currentColor;filter:drop-shadow(0 .52cqh .22cqh #961324)}
+.caster strong,body[data-pad=sticks] #aerial #dodge strong,#aimNote{
+  position:absolute;top:calc(100% + 2.25cqh);left:50%;transform:translateX(-50%);width:max-content;
+  color:var(--ivory);font-size:calc(var(--letter)*.94);letter-spacing:.13em;pointer-events:none
+}
+#attack strong{top:105%;font-size:calc(var(--letter)*.99);letter-spacing:.21em;color:#ffcdbc}
+#attack[data-perfect]{
+  --accent:#ffe585;
+  box-shadow:0 0 0 .45cqh #6f300f,0 0 0 1cqh #fff1af,0 0 2.3cqh 1cqh #ffb933c4,0 0 6cqh #ff9c32,inset 0 0 2cqh #ffb226
+}
+#attack[data-perfect] strong{font-size:calc(var(--letter)*1.12);color:#fff1a4;text-shadow:0 1px 3px #180d08,0 0 2cqh #ffb52c}
+#aimNote{
+  left:84.6%;top:calc(63% + var(--well) * .55);line-height:1.1;letter-spacing:.055em;
+  max-width:29%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:#fff0cc;font-size:calc(var(--letter)*.97);font-weight:700;font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 4px #03111e;text-align:center
+}
+#arsenal:has(#aimNote:not([data-idle])) #attack:is(:not([data-perfect]),[data-draw]) strong,
+#attack[data-perfect]:not([data-draw])+#aimNote{visibility:hidden}
+#aimNote[data-idle]{display:none}
+#super{--accent:#ffcc4d;color:var(--accent);background:conic-gradient(var(--accent) var(--charge,0%),#38434b 0)}
+#super:before{content:"";position:absolute;inset:5.5%;background:#301f20;border-radius:50%}
+#super .grip{
+  inset:10%;background:radial-gradient(ellipse at 43% 20%,#fff8a7,#ffbf32 64%,#ea791c 95%);
+  color:#7c3202;box-shadow:inset 0 -1.05cqh #d0740e80,inset 0 .6cqh .22cqh #fff7ae
+}
+#super .grip svg{filter:none;width:76%;height:76%}
+#super strong{color:var(--gold)}
+#super[aria-disabled=true] .grip{color:var(--gold);background:linear-gradient(#544236,#2b2630);box-shadow:none}
+#super[aria-disabled=true]{cursor:default}
+#super[aria-disabled=false]{box-shadow:0 5px 12px #021322b0,0 0 0 .46cqh #130b06,0 0 0 .65cqh #ffe487,0 0 3cqh #ffae2f8c}
+body[data-pad=sticks] #aerial #dodge{left:34.3%;--c:var(--air);box-shadow:0 4px 8px #021322b0,0 0 0 .36cqh #081825,0 0 0 .58cqh #7feac3;cursor:pointer}
+body[data-pad=sticks] #aerial #dodge .coin{
+  position:absolute;inset:0;width:100%;color:#e4fff7;background:radial-gradient(ellipse at 44% 12%,#44cda3,#0a756b 57%,#0a474e 98%);
+  box-shadow:inset 0 -.85cqh #06313888,inset 0 .48cqh #99ffd6
+}
+body[data-pad=sticks] #aerial #dodge .coin svg{width:47%;height:47%;filter:drop-shadow(0 .52cqh .22cqh #065353)}
+body[data-pad=sticks] #aerial #dodge strong{color:var(--air)}
+body[data-pad=sticks] #aerial #dodge:is(.down,[data-perfect]) .coin{background:#ffcf5f;color:#62340b;box-shadow:0 0 5cqh #ffcf53}
+body[data-pad=sticks] #aerial #dodge[data-perfect] strong{color:var(--gold);letter-spacing:.04em;font-size:calc(var(--letter)*.81)}
+body[data-pad=sticks] #aerial #dodge[data-perfect] strong:after{content:" now"}
+/* In a duel, pair the two defensive actions and give Super its own row.
+   Keep the movement, camera and attack pads fixed through every state. */
+#deck[data-guard]{--level:42%;--side:clamp(44px,min(9.1cqw,19cqh),9.5cqw)}
+#deck[data-guard] :is(#aerial #dodge,#block) strong{top:calc(100% + 1.6cqh)}
+#deck[data-guard] #super{left:34.3%;top:68%}
+#deck[data-guard] #super strong{
+  left:calc(100% + 1.35cqw);top:50%;transform:translateY(-50%);
+  letter-spacing:.055em;font-size:calc(var(--letter)*.93);font-variant-numeric:tabular-nums
+}
+#block{
+  cursor:pointer;color:var(--e);background:radial-gradient(ellipse at 46% 2%,#36546b,#0b233b 62%,#071423);
+  box-shadow:0 4px 8px #021322b0,0 0 0 .36cqh #081825,0 0 0 .58cqh var(--e),inset 0 .48cqh #ffffff60,inset 0 -.8cqh #02132299
+}
+#block svg{width:58%;height:58%;fill:currentColor;filter:drop-shadow(0 .4cqh .24cqh #001124);vertical-align:middle}
+#block strong{color:var(--e);font-variant-numeric:tabular-nums}
+#block[data-state=recover]{cursor:default;box-shadow:0 0 0 .5cqh #6a8497}
+#block[data-state=recover] svg{opacity:.45}
+#block[data-state=recover] strong{color:#d3e7ef}
+#block:is(.down,[data-state=active],[data-state=hit]){
+  background:var(--e);color:#092438;box-shadow:0 0 0 .55cqh #fffde5,0 0 4cqh var(--e),inset 0 -.8cqh #04162444
+}
+#block:is(.down,[data-state=active],[data-state=hit]) svg{filter:none}
+#block[data-state=hit]{background:#fffde5}
+#block:is([data-state=active],[data-state=hit]) strong{letter-spacing:.045em;color:#fffde5;font-size:calc(var(--letter)*.84)}
+@container (max-height:270px){
+  #deck[data-guard]{--side:clamp(42px,18cqh,9.5cqw)}
+  #deck[data-guard] #super{top:67%}
+  body[data-pad=sticks] #deck[data-guard] #support{bottom:2%}
+}
+/* Red attacks cannot be returned. Leave the ring usable for a cast,
+   and light the actual escape control in both layouts. */
+#deck[data-danger]::before{
+  content:"";position:absolute;pointer-events:none;
+  inset:calc(-1 * var(--st)) calc(-1 * var(--sr)) calc(-1 * var(--sb)) calc(-1 * var(--sl));
+  box-shadow:inset 0 0 7cqh #ec283170,inset 0 0 1.2cqh #ff735462
+}
+#deck[data-danger] #signal{display:none}
+#deck[data-danger][data-cover57]::before{box-shadow:inset 0 0 6cqh #1ba6cc70,inset 0 0 1cqh #6dd2ff62}
+#deck[data-cover57] #danger{color:#b9fbff}
+#deck[data-cover57] #danger::before{content:"✓";color:#063249;background:#93eeff;box-shadow:0 0 1em #74cfe0}
+#danger{display:flex;align-items:center;gap:.55em;color:#ffb9a5;font-size:calc(var(--letter)*.94);letter-spacing:.1em;white-space:nowrap}
+#danger::before{content:"!";font-size:1.1em;color:#310514;background:#ff977f;box-shadow:0 0 1em #ff482b;width:1.25em;line-height:1.25;text-align:center;border-radius:50%;text-shadow:none}
+body[data-pad] #deck[data-danger][data-jump-cue] #aerial #jump .coin,
+body[data-pad] #deck[data-danger][data-dodge-cue] #aerial #dodge .coin{
+  color:#fff3d5;background:radial-gradient(ellipse at 48% 20%,#ff896c,#e32527 62%,#870f2c);
+  box-shadow:0 0 0 .55cqh #ffe0ba,0 0 1cqh 1cqh #ff4c34,0 0 5cqh #ff3124
+}
+#deck[data-danger][data-dodge-cue] #aerial #dodge .coin svg{filter:drop-shadow(0 .4cqh .25cqh #841220)}
+#deck[data-danger][data-dodge-cue] #aerial #dodge strong{color:#ffe3c1;letter-spacing:.035em;font-size:calc(var(--letter)*.82);text-shadow:0 0 .6em #d61515,0 1px 4px #24051a}
+#deck[data-danger][data-dodge-cue] #aerial #dodge strong:after{content:" now"}
+#deck[data-danger][data-dodge-cue] #aerial #dodge.down .coin{transform:scale(.9);filter:brightness(1.4)}
+#arsenal:has(.caster[data-draw=aim]) #aimNote{color:#fff3c2}
+#arsenal:has(.caster[data-draw=cancel]) #aimNote{color:#ffa193}
+#super[aria-disabled=true] strong{letter-spacing:.055em;font-size:calc(var(--letter)*.88)}
+.caster[data-draw=tap] .grip{transform:scale(.93);filter:brightness(1.3)}
+.caster[data-draw=aim] .grip{transform:translate(var(--dx),var(--dy)) scale(.82);transition:none}
+.caster[data-draw=aim] .bearing{opacity:1}
+.caster[data-draw=cancel] .grip{transform:scale(.67);filter:grayscale(.9)}
+#arsenal[data-recover] #attack:not([data-draw],[data-perfect]) .grip{filter:brightness(.75)}
+/* Space for contextual actions while keeping both outside pads fixed. */
+body[data-pad=sticks] #deck[data-town=prompt]{--level:42.3%;--side:min(9.1cqw,19cqh)}
+body[data-pad=sticks] #deck[data-town=prompt] #turn{top:44%;--look:min(16cqw,28cqh)}
+body[data-pad=sticks] #deck[data-town=prompt] #turn .lookLabel{top:103%}
+body[data-pad=sticks] #deck[data-town=prompt] :is(#dodge,#super) strong{top:calc(100% + 1.25cqh)}
+body[data-pad=sticks] #deck[data-town=room] #turn{left:84.6%;top:63%;width:var(--well)}
+body[data-pad=sticks] #deck[data-town=prompt] #support{bottom:max(19%,55px)}
+@container (max-height:320px){
+  body[data-pad=sticks] #deck[data-town=prompt] #support .utility{height:13.5cqh}
+  body[data-pad=sticks] #deck[data-town=prompt] #turn{top:43%;--look:min(16cqw,26cqh)}
+}
+@container (max-height:265px){
+  body[data-pad=sticks] #deck[data-town=prompt] #support .utility{height:12cqh}
+  body[data-pad=sticks] #deck[data-town=prompt] #support .utility svg{display:none}
+  body[data-pad=sticks] #deck[data-town=prompt] #support{bottom:calc(44px + 5cqh)}
+}
+body[data-pad=sticks] #deck:is([data-town=room],[data-town=prompt]) #town{left:31.95%;width:36.1%}
+body[data-pad=sticks] #deck[data-town=prompt] #town{bottom:3%}
+body[data-pad=sticks] #deck[data-tour] #town{left:45.1%;width:23.1%}
+body[data-pad=sticks] #deck[data-tour] #nextTown{left:31.8%;width:12.6%;top:auto;bottom:3%;padding:.4em;font-size:clamp(11px,1.6cqw,22px)}
+body[data-pad=sticks] #deck[data-town=room] #town{height:40%;top:33%;border:none;background:none;box-shadow:none;padding:0}
+body[data-pad=sticks] #deck:is([data-town=room],[data-town=prompt]) #replies button{font-size:clamp(11px,min(1.8cqw,4cqh),24px);line-height:1.06;text-wrap:balance}
+body[data-pad=sticks] #deck:is([data-town=room],[data-town=prompt]) #replies button:before{display:none}
+body[data-pad=sticks] #deck:is([data-town=chat],[data-town=craft]) #support{left:22%}
+
+/* Voyage. Keep Move and Look in place when the passenger takes off.
+   Two large, separated height paddles replace the attack pad. */
+#route,#jump .bisonFace{display:none}
+body[data-world]:not([data-bison],[data-duel]) #jump .bisonFace{display:block;width:77%;height:77%}
+body[data-world]:not([data-bison],[data-duel]) #jump svg:first-child{display:none}
+body[data-bison] #jump svg{transform:rotate(180deg)}
+body[data-bison] #jump .coin{color:var(--gold);background:#492f20;box-shadow:inset 0 0 0 1.5px #ffcd7e}
+body[data-bison] #jump strong{color:var(--gold)}
+body[data-bison] #aerial #dodge,body[data-bison] #arsenal,body[data-bison] #layoutMode{display:none}
+body[data-pad=sticks][data-bison] #support{display:contents}
+body[data-bison][data-pad=sticks] #support #utilities{
+  display:flex;bottom:3%;height:16%;left:32%;width:36%
+}
+body[data-bison][data-pad=sticks][data-flight] #support #altitude{
+  display:grid;right:3.35%;top:34.4%;bottom:6.3%;width:23.9%;gap:3cqh
+}
+body[data-bison][data-pad=sticks] #support #altitude .utility{
+  min-width:0;max-width:none;width:100%;height:100%;min-height:0;
+  background:linear-gradient(165deg,#155e82,#123553 73%);
+  color:#b9eeff;border:1px solid #8ce4ff;box-shadow:inset 0 0 0 1.1cqh #0f314771,0 1cqh 2.1cqh #0011207a;
+  border-radius:5cqh;
+}
+body[data-bison][data-pad=sticks] #support #altitude #dive{
+  color:#d1fff5;border-color:#72eac4;background:linear-gradient(165deg,#0a715f,#094051 77%)
+}
+body[data-bison][data-pad=sticks] #support #altitude .utility.down{
+  filter:brightness(1.48);box-shadow:inset 0 0 1.2cqh currentColor,0 0 2cqh #baeeff52
+}
+body[data-bison] #support #altitude .utility svg{height:7cqh;max-height:none}
+body[data-bison] #support #altitude .utility strong{font-size:calc(var(--letter)*1.16);letter-spacing:.18em}
+body[data-bison] #route{
+  --accent:#73f7dc;display:block;left:39.4%;width:min(16.4cqw,34cqh);height:min(16.4cqw,34cqh);
+  color:var(--accent);background:radial-gradient(circle,#126d76,#132f44);
+  box-shadow:0 5px 12px #021322b0,0 0 0 .46cqh #051523,0 0 0 .65cqh #73f7dc
+}
+#route .grip{background:linear-gradient(142deg,#d0ffed,#45dba5 65%,#21897f);color:#0a4c52;box-shadow:inset 0 -.85cqh #05495042,inset 0 .48cqh #f8fff7}
+#route .grip svg{filter:none;width:74%;height:74%}
+#route strong{color:#b6ffe7;top:105%;letter-spacing:.17em}
+#route[aria-pressed=true] .grip{background:linear-gradient(136deg,#ffeb9b,#f59d3b);color:#582516}
+#route[aria-pressed=true] strong{color:var(--gold)}
+body[data-jump-mode] #jump .bisonFace,body[data-trial-flight] #jump,body[data-trial-flight] #tilt,body[data-trial-flight] #boost{display:none!important}
+body[data-jump-mode]:not([data-flight]) #jump svg:first-child{display:block}
+body[data-automatic] #route{visibility:hidden}
+body[data-trial-flight] #route .grip svg{display:none}
+body[data-trial-flight] #route .grip::before{content:'◎';font-size:12cqh;line-height:1}
+body[data-trial-flight] #route[data-catch] .grip{background:linear-gradient(135deg,#fff7b6,#ffbd45);box-shadow:0 0 2.5cqh #ffcf4f}
+body[data-trial-flight] #route[data-catch] .grip::before{content:'✧'}
+body[data-crane] #turn,body[data-crane] #elements{visibility:hidden}
+body[data-crane] #route{left:42%;top:38%}
+#rigTip{display:none}
+body[data-crane] #rigTip{display:block;color:#ffebbc;text-align:center;position:absolute;left:23%;top:10%;width:54%;font:600 5.4cqh Georgia,serif;pointer-events:none;text-shadow:0 2px 6px #041122}
+body[data-automatic][data-crane] #rigTip{top:34%;width:40%;left:30%;line-height:1.2}
+#route:active .grip{transform:scale(.87)}
+#route[aria-pressed=true] .course,#route[aria-pressed=false] .manual{display:none}
+/* The duel uses two thumb zones. Everything else stays in the pause sheet. */
+#swap128,#compactHelp128,#lookHint128{display:none}
+body[data-pad=sticks] #deck[data-compact]{
+  --well:clamp(112px,min(23.8cqw,42.5cqh),166px);
+  --side:clamp(46px,min(9.2cqw,15.6cqh),64px);
+  --edge:calc(.5 * var(--well) + clamp(13px,calc(4.8cqw - var(--wide)),52px));
+  --near:calc(var(--edge) + var(--well) * .685);
+  --up:calc(var(--well) * .342);
+  --level:61%;
+  --tag:clamp(10px,min(1.48cqw,3.05cqh),16px);
+}
+#deck[data-compact] :is(#jump,#layoutMode,#elements,#support),
+#deck[data-compact] #super[aria-disabled=true]{display:none!important}
+body[data-pad=sticks] #deck[data-compact] #turn{
+  inset:0;width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;
+  transform:none;box-shadow:none;background:none;z-index:0;
+}
+body[data-pad=sticks] #deck[data-compact] #turn>*{display:none}
+#deck[data-compact] #vitals{
+  width:clamp(145px,24%,284px);top:5%;left:50%;transform:translateX(-50%);
+  height:auto;align-items:center;gap:1.45cqh;pointer-events:none;z-index:1
+}
+#deck[data-compact] #vitals #region{font-size:clamp(20px,min(3.8cqw,7.5cqh),37px);letter-spacing:-.016em}
+#deck[data-compact] #meters{width:94%;margin-top:.35cqh}
+#deck[data-compact] #meters span{height:clamp(4px,1.25cqh,7px);border-radius:4px;overflow:hidden;background:#081220e8}
+#deck[data-compact] #meters span+span{height:clamp(2px,.77cqh,4px)}
+#deck[data-compact] #signal,#deck[data-compact] #danger{font-size:var(--tag)}
+#deck[data-compact] #lookHint128{
+  display:flex;justify-content:center;align-items:center;gap:.7em;pointer-events:none;
+  position:absolute;left:50%;transform:translateX(-50%);bottom:7.5%;font-size:var(--tag);
+  white-space:nowrap;color:#c3d6e1aa;letter-spacing:.06em;text-transform:none;
+}
+#deck[data-compact] #lookHint128 svg{width:1.9em;height:1.1em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round}
+#deck[data-compact] #turn.down~#lookHint128{color:var(--gold)}
+body[data-pad=sticks] #deck[data-compact] #dial{left:var(--edge);top:var(--level);z-index:1}
+#deck[data-compact] #attack{left:calc(100% - var(--edge));top:var(--level);z-index:1}
+#deck[data-compact] #attack .grip{inset:28%}
+#deck[data-compact] #aimNote{left:calc(100% - var(--edge));top:calc(var(--level) + var(--well)*.57);font-size:var(--tag);max-width:29%;z-index:1}
+#deck[data-compact] :is(#attack strong,#caption){top:107%;font-size:var(--tag);letter-spacing:.2em}
+body[data-pad=sticks] #deck[data-compact] #aerial #dodge,#deck[data-compact] #block{
+  left:calc(100% - var(--near));top:calc(var(--level) + var(--up));z-index:1;
+}
+#deck[data-compact] #block{top:calc(var(--level) - var(--up))}
+#deck[data-compact] #block:is([data-state=active],[data-state=hit]) strong{font-size:calc(var(--tag) * .86);letter-spacing:.03em}
+#deck[data-compact] :is(#dodge,#block,#swap128) strong{top:calc(100% + 1.65cqh);font-size:var(--tag);letter-spacing:.095em}
+#deck[data-compact] #super{
+  left:calc(100% - var(--edge) - .2 * var(--well));
+  top:calc(var(--level) - .68 * var(--well) - .19 * var(--side));z-index:1;
+}
+#deck[data-compact] #super strong{left:calc(100% + 1.7cqh);top:50%;transform:translateY(-50%);font-size:var(--tag)}
+#deck[data-compact] #swap128{
+  display:grid;place-items:center;top:calc(var(--level) - var(--up));left:var(--near);
+  color:#0b2032;z-index:2;isolation:isolate;
+  background:radial-gradient(ellipse at 44% 0,#fffff9 -8%,var(--e) 67%,#53687b 145%);
+  box-shadow:0 4px 10px #011522aa,0 0 0 .4cqh #0d2231,0 0 0 .62cqh var(--e),inset 0 -.9cqh #001b332c
+}
+#swap128 strong{color:var(--e)}
+#swap128 .symbol128{width:60%;height:60%;fill:currentColor}
+#swap128 .symbol128 use{display:none}
+body[data-active="1"] #swap128 .symbol128 use:nth-child(1),
+body[data-active="2"] #swap128 .symbol128 use:nth-child(2),
+body[data-active="3"] #swap128 .symbol128 use:nth-child(3),
+body[data-active="4"] #swap128 .symbol128 use:nth-child(4){display:inline}
+#swap128 .cycle128{
+  position:absolute;right:-9%;top:-6%;width:42%;aspect-ratio:1;border-radius:50%;
+  background:#0a1e31;border:1.4px solid currentColor;padding:6%;color:var(--e);
+  stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.7;
+}
+#swap128[data-open] :is(.cycle128,strong){visibility:hidden}
+#swap128[data-open] .symbol128{transform:scale(.76)}
+#swap128 .wheel128{
+  display:none;position:absolute;inset:-143%;background:radial-gradient(circle,#071426ed 0%,#071426ec 64%,#071426ab 73%,transparent 74%);
+  border:1px solid #ecd59988;border-radius:50%;box-shadow:0 9px 34px #03141fac;z-index:-1
+}
+#swap128[data-open] .wheel128{display:block}
+#swap128 .wheel128 i{
+  display:grid;place-items:center;align-content:center;gap:.28em;position:absolute;width:28%;aspect-ratio:1;
+  top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;
+  color:var(--col);font:750 clamp(9px,calc(var(--tag)*.84),14px)/1 var(--sans);letter-spacing:.04em;text-transform:uppercase
+}
+#swap128 i svg{width:50%;aspect-ratio:1;fill:currentColor}
+#swap128 i:nth-child(1){--col:var(--fire);left:83%}
+#swap128 i:nth-child(2){--col:var(--water);left:17%}
+#swap128 i:nth-child(3){--col:var(--air);top:17%}
+#swap128 i:nth-child(4){--col:var(--earth);top:83%}
+#deck[data-locked1] #swap128 i:nth-child(1),#deck[data-locked2] #swap128 i:nth-child(2),
+#deck[data-locked3] #swap128 i:nth-child(3),#deck[data-locked4] #swap128 i:nth-child(4),
+#elements .medal:disabled{opacity:.24;filter:grayscale(1)}
+#swap128[data-pick="1"] i:nth-child(1),#swap128[data-pick="2"] i:nth-child(2),
+#swap128[data-pick="3"] i:nth-child(3),#swap128[data-pick="4"] i:nth-child(4){
+  background:var(--col);color:#092032;box-shadow:0 0 2cqh color-mix(in srgb,var(--col) 56%,transparent)
+}
+#paused:has(#layout128:not([hidden])){gap:clamp(8px,3cqh,20px);background:#031121c9;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#paused:has(#layout128:not([hidden]))>span{font-size:clamp(18px,6cqh,31px);padding:.4em .9em;border:none;background:none;text-shadow:0 2px 6px #020912}
+#pauseChoices128,#display128{display:flex;gap:12px;justify-content:center}
+#pauseChoices128:has(button:not([hidden])) button,#display128 button{
+  padding:.8em 1.35em;min-height:44px;border-radius:100px;
+  background:#10283d;border:1px solid #b2cbd27a;color:#e6eff2;
+  font:650 clamp(12px,min(2cqw,4.4cqh),19px)/1.05 var(--sans)
+}
+#pauseChoices128 #layout128{background:#ffe09c;color:#132236;border-color:transparent}
+#deck[data-compact]+#paused:has(#layout128:not([hidden])) #compactHelp128{
+  display:block;text-align:center;line-height:1.55;
+  font:600 clamp(12px,min(1.9cqw,4.2cqh),19px)/1.6 var(--sans);color:#dceffa
+}
+#display128:has(#flip128[hidden]):has(#full128[hidden]),#pauseChoices128:has(#layout128[hidden]):has(#simple125[hidden]){display:none}
+#display128 button{font-size:clamp(12px,3.45cqh,16px);color:#b3d2e9;background:#0516259c;border-color:#91abba40}
+@container (max-aspect-ratio: 17/10){
+  #deck[data-compact] #lookHint128{bottom:4%}
+}
+</style>
+<link rel="stylesheet" href="/join.css">
+<script src="/gesture.js" defer></script>
+<script src="/join.js" defer></script>
+<script src="/pad.js" defer></script>
+</head>
+<body data-pad="sticks" data-mode="linking" data-active="2">
+<div id="stage">
+<svg id="scene" viewBox="0 0 900 400" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+ <radialGradient id="aura"><stop stop-color="#bda568" stop-opacity=".64"/><stop offset="1" stop-color="#eda677" stop-opacity="0"/></radialGradient>
+ <linearGradient id="rock" x2="0" y2="1"><stop stop-color="#15283b"/><stop offset="1" stop-color="#224353"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#49818c"/><stop offset=".66" stop-color="#0c1d29"/></linearGradient>
+ <g id="pagoda" fill="#0e2132">
+  <path d="M-17 0v-14l-5-4-6-7q10 6 28-10 18 16 28 10l-6 7-5 4V0zM-11-30v-8l-8-4-4-5q10 5 23-8 13 13 23 8l-4 5-8 4v8zM-7-50v-8l-9-6q8 3 16-10 8 13 16 10l-9 6v8zM-1-69l1-16 1 16z"/>
+  <path stroke="#f8ca77" stroke-width="3.7" stroke-dasharray="2 3" d="M-14-12h29m-24-24h19m-15-19h11"/>
+ </g>
+ <g id="pine" fill="#08192a"><path d="M0 0v-6l-11 1 5-3-7-1 9-6-4-1 6-5-3-1 6-13 5 11-2 1 6 5-5 1 7 6-5 1 7 3H2V0z"/></g>
+</defs>
+<circle cx="400" cy="202" r="180" fill="url(#aura)"/>
+<circle cx="400" cy="202" r="89" stroke="#fdda9538" fill="none"/>
+<circle cx="400" cy="202" r="78" stroke="#fdda9538" fill="none"/>
+<circle cx="400" cy="202" r="68" fill="#ecbd72" opacity=".6"/>
+<g fill="#f3d4a3" opacity=".28">
+ <path d="M24 151q45-10 71-6t41-4q14-14 35-1h116l-13 3 82 2-44 4h-58l-6 3zM312 173l42-4h87l-8-5 51 2q11-11 23-4l102 8-23 5zM553 91l141-4q22-8 32 0l127 1-184 3-23 5h-37z"/>
+</g>
+<path fill="#365065" d="M0 87l31 21 25-15 19 27 29 11 25 26 26 2 49 24 44-20 13 14 31-18 51 39 38 18 22-2 58-37 9 4 16-18 22-9 17-27 9 2 19-20 30 33 18 6 33 19 71-17 25-27 24 6 32 23 17-15 41-12 18 6 19-18 35-3 16-8 12-7v249H0z"/>
+<path fill="url(#rock)" d="M0 142l42 16 17-10 31 19 27-4 19 26 32 8 19-11 52 50 45-18 12-3 24-23 17 23 19 11 52 4 40-33 46 19 32-32 9 5 20-21 15 27 103 11 4-13 65-5 41-31 24 9 25-39 51 31 27-11v182H0z"/>
+<path fill="url(#sea)" d="M0 255h900v145H0z"/>
+<path fill="#f2c268" opacity=".55" d="M343 257h125l-63 6 49 2-105 2 58 4-41 5 83 2-69 3 45 5-14 4 24 5-37 1-38-3 42-11-47-4 36-7-33-1-16-5 39-4z"/>
+<g stroke="#ffd187" stroke-width=".85" opacity=".54"><path d="M171 270h167m-48 8h49m99 8h108m-129 17h87M279 293h110m44-19h80m-131 42h84m-131 9h77m-91-21h46"/></g>
+<g fill="#0e2132"><use href="#pagoda" transform="translate(331 246) scale(.68)"/><use href="#pagoda" transform="translate(474 242) scale(.85)"/>
+ <path d="M0 223h268l29 21 47-1 8 6 22 3 16 6H0zM930 176l-276 14-132 39-23-1-10 9-34 4-3 8-30 7h508z"/></g>
+<path fill="#0b1929" d="M0 212l82 31 22-4 12 9 73-16 153 62-85 1 16 15 90 15 73 49 36 1 122-68 106-46 137-36 63-36v211H0z"/>
+<use href="#pine" transform="translate(317 292) scale(1.7)"/><use href="#pine" transform="translate(294 292) scale(2.1)"/><use href="#pine" transform="translate(488 353) scale(1.65)"/>
+<g fill="#ffcd70" opacity=".85"><path d="M313 134l2 6 3 2-4 1-1 5-1-5-3-2 3-1zM477 109l1 4 3 1-3 1-1 5-1-5-3-1 3-1z"/>
+ <circle cx="268" cy="86" r="1.65"/><circle cx="282" cy="138" r="2"/><circle cx="536" cy="118" r="2.2"/><circle cx="519" cy="106" r="1"/><circle cx="330" cy="121" r="1.2"/><circle cx="569" cy="64" r=".9"/>
+</g>
+</svg>
+<div id="atmosphere"></div>
+<div id="safe">
+<main id="deck"><span id="rigTip"></span>
+ <header id="vitals">
+  <div id="signal" class="engrave">Connected</div>
+  <div id="danger" class="engrave" role="alert" hidden>Unblockable</div>
+  <div id="region">Lantern Harbor</div>
+  <div id="meters"><span aria-label="Health"><i id="hp"></i></span><span aria-label="Focus"><i id="focus"></i></span></div>
+ </header>
+ <div id="elements" role="group" aria-label="Choose an element">
+  <button class="medal" data-element="1" aria-pressed="false"><span class="coin">
+   <svg viewBox="0 0 48 48" aria-hidden="true"><path id="symbol128-1" d="M19 45C1 41 1 26 12 17q-2 8 2 11C23 18 14 9 24 1c-2 11 14 13 11 26 4-2 5-7 4-10 10 15 1 26-12 28 12-7 3-19-1-22 0 9-10 9-7 17-3-1-4-3-4-5-1 4 1 7 4 10Z"/></svg>
+  </span><strong class="engrave">Fire</strong></button>
+  <button class="medal" data-element="2" aria-pressed="true"><span class="coin">
+   <svg viewBox="0 0 48 48" aria-hidden="true"><path id="symbol128-2" d="M2 28C13 27 11 6 29 5c13-1 18 10 15 16-4-7-13-6-13-1 0 4 4 6 8 3-1 9-17 10-17-2 0-6 5-9 8-9-12-1-15 17-28 16M2 31c9 1 16-7 16-7 6 14 20 11 27 4C39 41 21 44 2 31m5 7q17 11 35-1Q24 53 7 38"/></svg>
+  </span><strong class="engrave">Water</strong></button>
+  <button class="medal" data-element="3" aria-pressed="false"><span class="coin">
+   <svg viewBox="0 0 48 48" aria-hidden="true"><path id="symbol128-3" d="M2 17c15 0 22 0 22-7 0-5-8-6-8 0 0 2 2 3 4 2-2 4-8 2-8-3 0-8 14-11 16-1 3 14-17 12-26 9M0 24c19 1 40 0 40-9 0-5-8-6-8 0 0 2 3 3 5 1-1 4-9 4-9-2 0-10 18-12 18 1C46 33 11 29 0 24M4 31c11-2 33-4 33 7 0 12-18 10-16 1 1-5 7-5 8-1-2-1-4 0-4 2 0 4 7 4 7-2 0-6-15-4-28-7"/></svg>
+  </span><strong class="engrave">Air</strong></button>
+  <button class="medal" data-element="4" aria-pressed="false"><span class="coin">
+   <svg viewBox="0 0 48 48" aria-hidden="true"><path id="symbol128-4" d="M1 34 8 17l6 7L24 5l8 15 5-8 10 22H34L24 15 13 34ZM18 34l6-12 6 12ZM3 37h42l-4 4H7z"/></svg>
+  </span><strong class="engrave">Earth</strong></button>
+ </div>
+ <button type="button" class="caster" id="swap128" aria-label="Swap element. Hold and flick up for air, right for fire, down for earth or left for water.">
+  <svg class="symbol128" viewBox="0 0 48 48" aria-hidden="true"><use href="#symbol128-1"/><use href="#symbol128-2"/><use href="#symbol128-3"/><use href="#symbol128-4"/></svg>
+  <svg class="cycle128" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-5-5M21 16H3l5 5"/></svg>
+  <strong class="engrave">Swap</strong>
+  <span class="wheel128" aria-hidden="true">
+   <i><svg viewBox="0 0 48 48"><use href="#symbol128-1"/></svg>Fire</i>
+   <i><svg viewBox="0 0 48 48"><use href="#symbol128-2"/></svg>Water</i>
+   <i><svg viewBox="0 0 48 48"><use href="#symbol128-3"/></svg>Air</i>
+   <i><svg viewBox="0 0 48 48"><use href="#symbol128-4"/></svg>Earth</i>
+  </span>
+ </button>
+ <div id="aerial">
+  <button class="medal" id="layoutMode" hidden>
+   <span class="coin"><svg viewBox="0 0 40 40" aria-hidden="true" style="stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none">
+    <path d="M6 15h28l-9-9M34 25H6l9 9"/>
+   </svg></span>
+   <strong class="engrave">Swipes</strong>
+  </button>
+  <button class="medal" id="dodge"><span class="coin"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M0 20 12 6h9L9 20l12 14h-9zm14 0L26 6h12L26 20l12 14H26z"/></svg></span><strong class="engrave">Dodge</strong></button>
+  <button class="medal" id="jump"><span class="coin"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1 2 21l14-6 4 23 4-23 14 6zM4 26l9-3 1 5zm32 0-9-3-1 5z"/></svg><svg class="bisonFace" viewBox="0 0 56 50" aria-hidden="true">
+     <path d="M13 23Q1 22 3 7q3 6 13 7l-3 9m30 0Q55 22 53 7q-3 6-13 7z"/>
+     <path d="M28 5q7 0 10 6 8 0 8 11l3 8-4 1q-4 12-17 12T11 31l-4-1 3-8q0-11 8-11 3-6 10-6Z"/>
+     <g fill="#1b2936"><ellipse cx="28" cy="26" rx="14" ry="13"/><ellipse cx="28" cy="33" rx="12" ry="8"/></g>
+     <circle cx="21" cy="24" r="2.6"/><circle cx="35" cy="24" r="2.6"/>
+     <ellipse cx="28" cy="33" rx="9.5" ry="5.3"/>
+     <path d="M24 32l1 1m7-1-1 1" stroke="#1b2936" stroke-linecap="round" stroke-width="2.4"/>
+   </svg></span><strong class="engrave">Jump</strong></button>
+ </div>
+ <div id="dial">
+  <div id="stick" role="group" aria-label="Movement stick. Push past the rim for extra speed.">
+   <svg id="compass" viewBox="0 0 200 200" aria-hidden="true"><g id="dialMarks">
+    <circle cx="100" cy="100" r="94" stroke-opacity=".4"/>
+    <circle cx="100" cy="100" r="87" stroke-width="4" stroke-dasharray="1.4 5.43" stroke-opacity=".5"/>
+    <circle cx="100" cy="100" r="58" stroke-opacity=".36"/>
+    <circle cx="100" cy="100" r="62" stroke-opacity=".19"/>
+    <path d="M47 47l15 15M153 47l-15 15M47 153l15-15m91 15-15-15" opacity=".5"/>
+    <path d="m89 80-12-4 11 11 12-66 12 66 11-11-12 4 66 20-66 20 12 4-11-11-12 66-12-66-11 11 12-4-66-20z" fill="#e5bb64" opacity=".15"/>
+    <g fill="currentColor" stroke="none" id="cardinal"><path d="M100 18 111 32l-11-5-11 5z"/><circle cx="100" cy="35" r="1.5"/></g>
+    <use href="#cardinal" transform="rotate(90 100 100)"/><use href="#cardinal" transform="rotate(180 100 100)"/><use href="#cardinal" transform="rotate(270 100 100)"/></g>
+   </svg>
+   <svg id="needle" viewBox="0 0 200 200" aria-hidden="true"><path d="M59 14Q100-5 141 14" stroke-width="5" stroke-linecap="round"/></svg>
+   <div id="thumb"><svg viewBox="0 0 50 50" aria-hidden="true"><path id="sigil" d="M25 2 48 25 25 48 2 25Z M25 7 43 25 25 43 7 25Z M12 26h26M16 30h18M20 34h10M17 26a8 8 0 0 1 16 0M25 12v4M17 16l3 3m13-3-3 3"/></svg></div>
+  </div>
+  <div id="caption" class="engrave">Move</div>
+ </div>
+ <div id="turn" role="group" aria-label="Drag horizontally to steer the camera">
+  <div class="lookParts" aria-hidden="true">
+   <svg class="marks" viewBox="0 0 200 200"><use href="#dialMarks"/></svg>
+   <svg id="rim" viewBox="0 0 200 200"><path d="M59 14Q100-5 141 14" stroke-width="5" stroke-linecap="round"/></svg>
+   <div id="orbit"><svg viewBox="0 0 50 50">
+    <path d="M3 25Q25-3 47 25 25 53 3 25Z"/><circle cx="25" cy="25" r="9"/>
+    <circle cx="25" cy="25" r="3" fill="currentColor" stroke="none"/>
+    <path d="m17 10 8-5 8 5m-16 30 8 5 8-5" stroke-width="1.7"/>
+   </svg></div><div class="lookLabel engrave">Look</div>
+  </div>
+  <div class="engrave panLabel"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M7 1 1 7l6 6M1 7h20"/></svg>Turn<svg viewBox="0 0 22 14" aria-hidden="true"><path d="M15 1l6 6-6 6M1 7h20"/></svg></div>
+  <div class="guide"></div>
+ </div>
+ <div id="support">
+ <div id="altitude" role="group" aria-label="Flight height. Hold to adjust, release to level off, tap Land to finish.">
+  <button id="climb" class="utility engrave" aria-label="Hold to climb or take off"><svg viewBox="0 0 28 18" aria-hidden="true"><path d="M2 12 14 3l12 9M8 16l6-4 6 4"/></svg><strong>Climb</strong></button>
+  <button id="dive" class="utility engrave" aria-label="Hold to dive" disabled><svg viewBox="0 0 28 18" aria-hidden="true"><path d="M2 12 14 3l12 9M8 16l6-4 6 4"/></svg><strong>Dive</strong></button>
+ </div>
+ <div id="utilities">
+  <button id="boost" class="utility engrave"><svg viewBox="0 0 36 28" aria-hidden="true"><path d="M0 27 18 16l18 11L18 4zM18 0l14 12-14-7-14 7zM9 28l9-7 9 7-9-3Z"/></svg><span>Boost</span></button>
+  <button id="tilt" class="utility engrave" aria-pressed="false" hidden><svg viewBox="0 0 38 28" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2"><rect x="6" y="6" width="26" height="16" rx="3" transform="rotate(-21 19 14)"/><path d="M2 13Q2 5 9 3M1 2l8 1-4 6M36 15q0 8-7 10m8 1-8-1 4-6"/></svg><span>Tilt</span></button>
+  <button id="flip" class="utility engrave display" aria-label="Flip controller 180 degrees" aria-pressed="false">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a9.5 9.5 0 0 1 16-3l2 3m-6 0h6V3M21 15a9.5 9.5 0 0 1-16 3l-2-3m6 0H3v6"/></svg><span>Flip</span>
+  </button>
+  <button id="expand" class="utility engrave display" aria-label="Full screen" aria-pressed="false" hidden>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path class="open" d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/><path class="contract" d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg><span>Full</span>
+  </button>
+ </div>
+ </div>
+ <button id="route" class="caster" aria-label="Cruise to waypoint" aria-pressed="false">
+  <span class="grip"><svg viewBox="0 0 56 56" aria-hidden="true">
+   <path class="course" d="M28 5 9 45l19-8 19 8zM28 15v17l12 6Z" fill-rule="evenodd"/>
+   <path class="manual" d="M13 15h9v26h-9zm21 0h9v26h-9z"/>
+  </svg></span>
+  <strong class="engrave">Cruise</strong>
+ </button>
+ <div id="lookHint128" class="engrave"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 8h26M8 2L2 8l6 6M22 2l6 6-6 6"/></svg>Drag to look</div>
+ <div id="arsenal" role="group" aria-label="Bending">
+  <button id="attack" class="caster" aria-label="Attack pad. Tap the center to shoot straight. Drag to aim and release to fire. Return to center to cancel. Up is forward.">
+   <svg class="sight" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="47" stroke-opacity=".42" stroke-width=".55"/>
+    <circle cx="50" cy="50" r="44" stroke-dasharray=".68 2.2" stroke-width="2" opacity=".66"/>
+    <circle cx="50" cy="50" r="25.5" opacity=".52" stroke-width=".6"/>
+    <g id="aimArc">
+     <path d="M24 24A37 37 0 0 1 38 15M62 15A37 37 0 0 1 76 24" stroke-width="1.3" opacity=".58"/>
+     <path d="M42 20 50 11 58 20 50 17Z" fill="#fff0c7" stroke="none"/>
+     <path d="M46 22 50 20 54 22" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <use href="#aimArc" transform="rotate(90 50 50)"/>
+    <use href="#aimArc" transform="rotate(180 50 50)"/>
+    <use href="#aimArc" transform="rotate(270 50 50)"/>
+   </svg>
+   <svg class="bearing" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M50 50 36 8Q50 3 64 8Z" opacity=".2"/>
+    <path d="M31 10Q50-2 69 10" fill="none" stroke="currentColor" stroke-width="3"/>
+    <path d="M50 -5 41 8l9-3 9 3Z" stroke="#102335" stroke-width="1.1" stroke-linejoin="round"/>
+    <g class="axis">
+     <path d="M50 94V56" stroke="currentColor" stroke-dasharray="4 3" stroke-width="1.8"/>
+     <circle cx="50" cy="50" r="2.2"/>
+    </g>
+   </svg>
+   <span class="grip">
+    <svg viewBox="0 0 56 56" aria-hidden="true">
+     <path d="M49 6 42 28l-4-5-10 10-5-5 10-10-5-4zM18 28l10 10-3 3-4-2-9 9-4-4 9-9-2-4zM48 31a20 20 0 0 1-18 17l3-4c5-1 10-6 11-11zM23 8l-2 4C14 15 11 20 11 27l-4 2Q6 13 23 8Z"/>
+    </svg>
+   </span>
+   <strong class="engrave">Attack</strong>
+  </button>
+  <span id="aimNote" aria-live="polite" data-idle>Tap or drag</span>
+  <button id="block" type="button" class="caster" aria-label="Block with the selected element" hidden>
+   <svg viewBox="0 0 48 48" aria-hidden="true">
+    <path fill-rule="evenodd" d="M24 1Q34 7 44 8V19Q44 36 24 47Q4 36 4 19V8Q14 7 24 1ZM24 7Q17 11 9 12V19Q9 33 24 41Q39 33 39 19V12Q31 11 24 7Z"/>
+    <path d="M24 11Q30 14 35 15V19Q35 30 24 36Z"/>
+    <path opacity=".45" d="M24 11Q18 14 13 15V19Q13 30 24 36Z"/>
+   </svg>
+   <strong class="engrave" id="blockLabel">Block</strong>
+  </button>
+  <button id="super" class="caster" aria-label="Super. Tap to shoot straight or drag to aim and release to fire." aria-disabled="true">
+   <svg class="bearing" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M31 10Q50-2 69 10" fill="none" stroke="currentColor" stroke-width="4"/>
+    <path d="M50 -8 42 4h16Z"/>
+   </svg>
+   <span class="grip">
+    <svg viewBox="0 0 56 56" aria-hidden="true">
+     <path fill-rule="evenodd" d="M28 0l6 16 14-8-8 14 16 6-16 6 8 14-14-8-6 16-6-16-14 8 8-14L0 28l16-6L8 8l14 8zm0 12-4 12-12 4 12 4 4 12 4-12 12-4-12-4z"/>
+    </svg>
+   </span>
+   <strong class="engrave" id="superLabel">0%</strong>
+  </button>
+ </div>
+ <div id="bend" role="group" aria-label="Bending gestures"></div>
+ <button id="nextTown" type="button" hidden>Next town</button>
+ <div id="townMode" class="engrave"></div>
+ <div id="townGuide" hidden>
+  <svg viewBox="0 0 84 92" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+   <path d="M31 12 42 3l11 9m-28 0h34v7H25zm0 7Q-4 43 25 66h34q29-23 0-47M25 66v6h34v-6M42 72v16m-6-15v10m12-10v10"/>
+   <path d="M34 20q-15 24 0 45m16 0q15-21 0-45M15 32h54M15 54h54" stroke-opacity=".55"/>
+   <path d="m42 31 9 12-9 12-9-12z" fill="currentColor"/>
+  </svg>
+  <strong></strong><span></span>
+ </div>
+ <section id="town" hidden aria-label="Interact">
+   <div id="roomTip" hidden>Walk up to a person, a workbench or the door.</div>
+   <button id="craftTap" type="button" hidden aria-live="polite"></button>
+   <div id="replies" role="group" aria-live="polite"></div>
+ </section>
+</main>
+<div id="paused"><span role="status"></span>
+ <div id="compactHelp128">Drag Attack to aim. Hold to rise with fire or water.<br>Tap Swap to switch back. Hold to pick an element.<br>Drag open space to look. Tap it to jump.</div>
+ <div id="pauseChoices128">
+  <button type="button" id="layout128" hidden>Full controls</button>
+  <button type="button" id="simple125" hidden>Bend and Dodge</button>
+ </div>
+ <div id="display128">
+  <button id="full128" type="button" hidden>Full screen</button>
+  <button id="flip128" type="button" hidden>Flip controller</button>
+ </div>
+</div>
+<aside id="notice" role="status">
+ <svg id="harbor" viewBox="0 0 50 50" aria-hidden="true"><use href="#sigil"/></svg>
+ <small>Lantern Harbor</small>
+ <strong id="title">Linking to your computer</strong><p id="message">Stay on the same Wi-Fi as your computer.</p>
+</aside>
+<div id="hint" role="status" hidden></div>
+</div>
+</div>
+<script>
+'use strict';
+(()=>{
+ const get=id=>document.getElementById(id),body=document.body
+ const stick=get('stick'),turn=get('turn'),thumb=get('thumb'),jump=get('jump'),boost=get('boost'),tilt=get('tilt')
+ const climb=get('climb'),dive=get('dive')
+ const elements=[...document.querySelectorAll('[data-element]')]
+ const clamp=v=>Math.max(-1,Math.min(1,v))
+ const pointers=new Map()
+ let last={},x=0,y=0,pan=0,lookY=0,lean=0,fast=false,active=0,tipTimeout,cruise=false
+ const held=el=>pointers.has(el)
+ const selected=()=>elements.findIndex(held)+1
+ const directing=()=>held(climb)||held(dive)
+ const isLive=()=>body.dataset.mode==='connected'&&last.state==='play'&&!last.map&&!last.paused&&!document.hidden
+ const send=()=>{
+   const speed=last.trial!=='notice'&&(fast||held(boost))
+   const vertical=+held(climb)-+held(dive)
+   boost.classList.toggle('down',speed)
+   stick.classList.toggle('fast',speed)
+   get('caption').textContent=last.trial==='notice'&&last.quiet?'Quiet':speed?(last.flight?'Soar':'Sprint'):last.flight?'Steer':'Move'
+   const looking=body.dataset.pad==='sticks'&&held(turn)&&!!(pan||lookY)
+   window.padInput?.({x,y,turn:held(turn)?pan:last.flight?lean:0,looking,lookY:looking?lookY:0,vertical,jump:held(jump)||(!last.world&&(cruise||!!vertical)),boost:speed,dodge:held(get('dodge')),element:selected()})
+ }
+ function hint(text){
+   clearTimeout(tipTimeout)
+   get('hint').textContent=text;get('hint').hidden=false
+   tipTimeout=setTimeout(()=>{get('hint').hidden=true},2500)
+ }
+ // Camera cutout at the left by default. The deck turns inside a portrait
+ // viewport, so an OS orientation lock can stay on even during a steep bank.
+ const portrait=matchMedia('(orientation:portrait)'),flip=get('flip'),expand=get('expand')
+ function face(right){
+   body.dataset.side=right?'right':'left'
+   flip.setAttribute('aria-pressed',String(right))
+ }
+ let reversed=false
+ try{reversed=localStorage.getItem('harbor.side')==='right'}catch{}
+ face(reversed)
+ const rotation=()=>portrait.matches&&body.dataset.mode==='connected'?(body.dataset.side==='right'?-1:1):0
+ // Transform the full pointer stream, including coalesced pen or touch points,
+ // to the same coordinate system the underlying gesture canvas draws in.
+ window.padBox=el=>{
+   const b=el.getBoundingClientRect(),q=rotation()
+   return {width:q?b.height:b.width,height:q?b.width:b.height,
+     point({clientX:x,clientY:y}){
+       return q===1?[y-b.top,b.right-x]:q===-1?[b.bottom-y,x-b.left]:[x-b.left,y-b.top]
+     }}
+ }
+ const compact128=()=>get('deck').hasAttribute('data-compact')
+ const releaseLayout=()=>window.dispatchEvent(new Event('padlayoutchange'))
+ portrait.addEventListener('change',releaseLayout)
+ flip.addEventListener('click',()=>{
+   releaseLayout()
+   face(body.dataset.side!=='right')
+   try{localStorage.setItem('harbor.side',body.dataset.side)}catch{}
+ })
+ const root=document.documentElement
+ expand.hidden=!(document.fullscreenEnabled&&root.requestFullscreen&&document.exitFullscreen)
+ document.addEventListener('fullscreenchange',()=>{
+   releaseLayout()
+   const full=!!document.fullscreenElement
+   expand.setAttribute('aria-pressed',String(full))
+   expand.lastElementChild.textContent=full?'Exit':'Full'
+   get('full128').textContent=full?'Exit full screen':'Full screen'
+ })
+ expand.addEventListener('click',async()=>{
+   try{
+     if(document.fullscreenElement)return await document.exitFullscreen()
+     await root.requestFullscreen({navigationUI:'hide'})
+   }catch{hint('Open from your Home Screen for more room.');return}
+   try{
+     if(document.fullscreenElement)await screen.orientation.lock('landscape-primary')
+   }catch{hint('Use Portrait Orientation Lock to keep the controls steady.')}
+ })
+ get('flip128').onclick=()=>flip.click()
+ get('full128').onclick=()=>expand.click()
+ function jumpLabel(n,info){
+   const control=info.trial, winch=['catch','winch','loaded'].includes(control)
+   const stealth=control==='notice',dodge=get('dodge')
+   const gait=stealth?(info.quiet?'Walk':'Sneak'):'Dodge'
+   if(dodge.lastElementChild.textContent!==gait)dodge.lastElementChild.textContent=gait
+   const word=stealth?info.context:control==='drill'?(info.context||'Hook'):control==='glider'?'Glider':control==='launch'?'Launch':control?'Jump':null
+   body.toggleAttribute('data-jump-mode',!!word)
+   body.toggleAttribute('data-crane',winch)
+   if(winch){
+     const tip=control==='loaded'?'Hoist the book and bring it to the center':control==='catch'?'Hook the brass eye':'Line up the hook'
+     if(get('rigTip').textContent!==tip)get('rigTip').textContent=tip
+   }
+   const name=winch?'Hook height':control&&info.flight?'Glider height':'Flight height'
+   if(get('altitude').getAttribute('aria-label')!==name)get('altitude').setAttribute('aria-label',name)
+   body.toggleAttribute('data-trial-flight',!!control&&!!info.flight)
+   body.toggleAttribute('data-automatic',control==='soar'||control==='loaded')
+   const rise=winch?'Hoist':'Climb',sink=winch?'Lower':'Dive'
+   if(climb.lastElementChild.textContent!==rise){
+     climb.lastElementChild.textContent=rise
+     climb.setAttribute('aria-label',winch?'Hoist the hook':'Hold to climb or take off')
+     dive.lastElementChild.textContent=sink
+     dive.setAttribute('aria-label',winch?'Lower the hook':'Hold to dive')
+   }
+   const label=word?word:body.hasAttribute('data-duel')?'Jump':info.world?(info.flight?(info.descending?'Landing':'Land'):'Bison'):cruise?'Land':n===1?'Hold for jets':n===3&&info.glider?'Hold to glide':(info.simple||n===3)&&info.canTrim!==false?'Hold to fly':'Jump'
+   if(jump.lastElementChild.textContent!==label)jump.lastElementChild.textContent=label
+   body.toggleAttribute('data-fly',info.world?!!info.flight:info.canTrim!==false&&(info.simple||!!info.flight||n===1||n===3||directing()))
+   dive.disabled=!info.flight
+ }
+ // Only confirm cruise when the game reports flight. Ordinary jump and a
+ // short tap that never lifts off cannot leave a held jump on the wire.
+ function setCruise(on,info=last){
+   cruise=on
+   body.toggleAttribute('data-cruise',on)
+   jumpLabel(active,info)
+ }
+ function showElement(n){
+   if(!elements[n-1]||n===active)return
+   active=n;body.dataset.active=String(n)
+   elements.forEach(el=>el.setAttribute('aria-pressed',+el.dataset.element===n?'true':'false'))
+   jumpLabel(n,last)
+ }
+ function moveStick(dx,dy,w){
+   // Separate normal-speed outer band and boost threshold, with hysteresis.
+   // Compact mode reaches a full walk with a short push, then sprints.
+   const len=Math.hypot(dx,dy),mag=len/(compact128()?Math.min(w,102):w)
+   // At the rope, pup and embers an automatic sprint breaks the task.
+   // Preserve a deliberate press on Sprint and the entire analog range.
+   fast=last.trial!=='shore'&&last.trial!=='notice'&&mag >= (fast ? .445 : .49)
+   const scale=Math.min(1,Math.max(0,(mag-.048)/.295))/(len||1)
+   x=clamp(dx*scale);y=clamp(dy*scale)
+   thumb.style.transform='translate('+x*w*.28+'px,'+y*w*.28+'px)'
+   stick.style.setProperty('--direction',Math.atan2(x,-y)+'rad')
+ }
+ function centerStick(){
+   x=y=0;fast=false;thumb.style.transform=''
+   stick.classList.remove('fast')
+ }
+ // Steer by stick position. Ignore drift near centre and soften each
+ // cross-axis independently so a horizontal pan doesn't creep vertically.
+ function look(dx,dy,w){
+   const d=Math.hypot(dx,dy),u=Math.min(1,Math.max(0,(d/w-.075)/.245))
+   const axis=v=>Math.sign(v)*Math.max(0,Math.abs(v)-d*.095)
+   const a=axis(dx),b=axis(dy),scale=u*(.48+.52*u)/(Math.hypot(a,b)||1)
+   pan=clamp(a*scale);lookY=clamp(b*scale)
+   turnGuide()
+ }
+ function turnGuide(){
+   const x=held(turn)?pan:lean
+   turn.style.setProperty('--direction',Math.atan2(x,-lookY)+'rad')
+   get('orbit').style.transform=x||lookY?'translate('+66*x+'%,'+66*lookY+'%)':''
+   turn.style.setProperty('--offset',(50+44*(held(turn)?pan:lean))+'%')
+ }
+ function bind(el){
+   function track(e){
+     const p=pointers.get(el)
+     if(!p||e.pointerId!==p.id)return
+     const [x,y]=p.box.point(e)
+     if(el===stick)moveStick(x-p.box.width/2,y-p.box.height/2,p.box.width)
+     if(el===turn){
+       if(p.free){
+         const dx=x-p.start,dy=y-p.startY
+         if(Math.hypot(dx,dy)>8)p.moved=true
+         look(dx,dy,130)
+       }else if(body.dataset.pad==='sticks')look(x-p.box.width/2,y-p.box.height/2,p.box.width)
+       else{pan=clamp((x-p.start)/(.32*p.box.width));turnGuide()}
+     }
+     send()
+   }
+   el.addEventListener('pointerdown',e=>{
+     if(!isLive()||held(el)||e.button>0||el.dataset.element&&selected())return
+     if(last.chat||last.craft&&!el.dataset.element||last.market&&!last.craft&&el!==stick&&el!==turn)return
+     e.preventDefault()
+     if(el===jump&&cruise){
+       if(!directing()){setCruise(false);send()}
+       return
+     }
+     const altitude=el===climb||el===dive
+     if(altitude&&(directing()||el.disabled))return
+     el.setPointerCapture(e.pointerId)
+     const box=window.padBox(el)
+     const [start,startY]=box.point(e)
+     pointers.set(el,{id:e.pointerId,box,start,startY,free:el===turn&&compact128(),at:performance.now()})
+     el.classList.add('down')
+     if(altitude&&last.flight&&!last.world)setCruise(true)
+     if(el.dataset.element)showElement(+el.dataset.element)
+     if(el!==stick&&el!==turn)navigator.vibrate?.(9)
+     track(e)
+   })
+   if(el===stick||el===turn)el.addEventListener('pointermove',track)
+   function release(e){
+     const pt=pointers.get(el)
+     if(pt?.id!==e.pointerId)return
+     if(pt.free&&e.type==='pointerup'&&!pt.moved&&performance.now()-pt.at<230){
+       const [x,y]=pt.box.point(e)
+       if(Math.hypot(x-pt.start,y-pt.startY)<=8&&isLive())window.quickJump128?.()
+     }
+     pointers.delete(el);el.classList.remove('down')
+     if(el===stick)centerStick()
+     if(el===turn){pan=lookY=0;turnGuide()}
+     if(el===jump&&e.type!=='pointerup')setCruise(false)
+     if(el===climb||el===dive){
+       if(e.type!=='pointerup')setCruise(false)
+       jumpLabel(active,last)
+     }
+     send()
+   }
+   for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,release)
+ }
+ for(const el of [stick,turn,climb,dive,jump,boost,get('dodge'),...elements])bind(el)
+ document.addEventListener('contextmenu',e=>e.preventDefault())
+
+ // Optional screen-relative roll. Use a fresh neutral position on each enable.
+ // A thumb actively steering on the turn pad always takes priority.
+ const device=window.DeviceOrientationEvent
+ tilt.hidden=!device||(typeof device.requestPermission==='function'&&!window.isSecureContext)
+ let generation=0,base=null,smooth=0,sensorTimeout
+ function disableTilt(){
+   generation++;clearTimeout(sensorTimeout)
+   removeEventListener('deviceorientation',onTilt)
+   base=null;smooth=lean=0
+   tilt.setAttribute('aria-pressed','false');tilt.lastElementChild.textContent='Tilt'
+   turnGuide()
+ }
+ function onTilt(e){
+   if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return
+   const angle=rotation()*90||screen.orientation?.angle||window.orientation||0
+   const sign=angle===270||angle===-90?-1:1
+   const roll=sign*Math.asin(clamp(Math.sin(e.beta*Math.PI/180)))*180/Math.PI
+   if(base===null){
+     base=roll;tilt.lastElementChild.textContent='Tilt on'
+     tilt.setAttribute('aria-pressed','true');hint('Tilt left or right to steer in flight.')
+   }
+   clearTimeout(sensorTimeout)
+   sensorTimeout=setTimeout(()=>{disableTilt();send();hint('Tilt unavailable. Use the camera control.')},2400)
+   smooth+=.30*(roll-base-smooth)
+   const amount=last.flight?clamp(Math.sign(smooth)*Math.max(0,Math.abs(smooth)-3)/18):0
+   if(Math.abs(amount-lean)>.012||(!amount&&lean)){lean=amount;turnGuide();send()}
+ }
+ tilt.addEventListener('click',async()=>{
+   if(!isLive())return
+   if(tilt.lastElementChild.textContent!=='Tilt'){disableTilt();send();return}
+   const session=++generation
+   tilt.lastElementChild.textContent='Hold still'
+   try{
+     if(typeof device.requestPermission==='function'&&await device.requestPermission()!=='granted')throw Error()
+     if(session!==generation||!isLive())return
+     addEventListener('deviceorientation',onTilt)
+     sensorTimeout=setTimeout(()=>{disableTilt();send();hint('Tilt unavailable. Use the camera control.')},2200)
+   }catch{
+     if(session===generation){disableTilt();hint('Tilt is off. Use the camera control.')}
+   }
+ })
+ function reset(){
+   const contacts=[...pointers]
+   pointers.clear()
+   for(const [el,p] of contacts){
+     el.classList.remove('down')
+     if(el.hasPointerCapture(p.id))el.releasePointerCapture(p.id)
+   }
+   clearTimeout(tipTimeout);get('hint').hidden=true
+   boost.classList.remove('down');get('caption').textContent='Move'
+   centerStick();pan=lookY=0;disableTilt();setCruise(false)
+ }
+ window.padUI={
+   reset,
+   select128(n){showElement(n)},
+   status(mode,message){
+     body.dataset.mode=mode
+     if(mode==='connected')return
+     reset();last={};delete body.dataset.paused
+     get('title').textContent=({offline:'Reconnecting',expired:'Pair again',busy:'Controller in use',linking:'Linking to your computer'})[mode]||'Linking'
+     get('message').textContent=message||'Stay on the same Wi-Fi as your computer.'
+   },
+   game(info){
+     const paused=info.paused||info.map||info.state!=='play'
+     get('simple125').hidden=!(info.paused&&info.practice125)
+     const setup=info.paused&&!get('layout128').hidden
+     get('flip128').hidden=!setup||!portrait.matches
+     get('full128').hidden=!setup||expand.hidden
+     get('full128').textContent=document.fullscreenElement?'Exit full screen':'Full screen'
+     if(paused&&(info.paused!==last.paused||info.panel!==last.panel||info.map!==last.map||info.state!==last.state||!body.hasAttribute('data-paused'))){
+       reset();body.dataset.paused=''
+       get('paused').firstElementChild.textContent=info.paused?'Paused · Resume on your computer':info.panel?'Close the controller panel on your computer':info.map?'Close the map on your computer':info.state==='lost'?'Choose Retry duel on your computer':'Start the game on your computer'
+     }
+     if(!paused&&body.hasAttribute('data-paused'))delete body.dataset.paused
+     const region=info.market||info.region||'Lantern Harbor'
+     if(region!==get('region').textContent){get('region').textContent=region;get('region').style.setProperty('--letters',region.length)}
+     const reply=!paused&&info.world&&!info.flight&&!info.unblockable&&info.reply57
+     get('signal').toggleAttribute('data-reply57',!!reply)
+     const readout=reply?reply.signal:['winch','catch','loaded'].includes(info.trial)?(info.trial==='loaded'?'Lift cargo':info.trial==='catch'?'Hook now':'Line up'):info.flight&&Number.isFinite(info.altitude)?info.altitude.toFixed(info.world?0:1)+' m':'Connected'
+     if(get('signal').textContent!==readout)get('signal').textContent=readout
+     for(const id of ['hp','focus'])if(info[id]!==last[id]&&Number.isFinite(info[id]))get(id).style.transform='scaleX('+clamp(info[id]/100)+')'
+     showElement(selected()||info.element)
+     if(info.trial!==last.trial||info.flight!==last.flight||info.canTrim!==last.canTrim||info.world!==last.world){
+       const wasCruising=cruise
+       const interrupted=directing()&&(info.canTrim===false||last.flight&&!info.flight)
+       if(interrupted){
+         // Fast travel or entering a fixed-height mode hides these buttons.
+         // Don't wait for a final pointerup on a button that no longer exists.
+         const el=held(climb)?climb:dive,{id}=pointers.get(el)
+         pointers.delete(el);el.classList.remove('down')
+         if(el.hasPointerCapture(id))el.releasePointerCapture(id)
+       }
+       // Only a launch requested on this phone latches thrust. A tap,
+       // spectator joining mid-flight, or keyboard flight stays unlatched.
+       const launched=body.dataset.pad==='sticks'&&held(jump)&&!last.flight
+       setCruise(!info.world&&!!info.flight&&info.canTrim!==false&&(launched||directing()),info)
+       if(interrupted||wasCruising&&!cruise)send()
+       if(!info.flight&&lean){lean=0;turnGuide();send()}
+       get('caption').textContent=['winch','catch','loaded'].includes(info.trial)?'Trolley':info.flight?(fast||held(boost)?'Soar':'Steer'):fast||held(boost)?'Sprint':'Move'
+     }
+     if(last.trial==='notice'&&info.trial!=='notice'){
+       // A held Return button must not launch the bison after the handoff.
+       reset();send()
+     }
+     if(fast&&(info.trial==='shore'||info.trial==='notice')){fast=false;send()}
+     if(info.trial==='notice')get('caption').textContent=info.quiet?'Quiet':'Move'
+     jumpLabel(active,info)
+     last=info
+   }
+ }
+})()
+</script>
+</body>
+</html>
